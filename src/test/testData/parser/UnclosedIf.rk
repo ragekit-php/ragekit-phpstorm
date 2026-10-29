@@ -1,0 +1,4 @@
+<VStack>
+    @if ($ok)
+        <Label text="x" />
+</VStack>

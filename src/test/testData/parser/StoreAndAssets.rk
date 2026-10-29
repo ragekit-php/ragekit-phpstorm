@@ -1,0 +1,8 @@
+<VStack>
+    <Label text="Hi {{ $store->session->userName }}" />
+    <ImageView source="{{ $assets->images->logo }}" />
+    <Label text="{{ $item->title }} {{ $item->size() }} {{ $this->title() }} {{ self::MAX }}" />
+    @if ($store->session->signedIn())
+        <Label text="in" />
+    @endif
+</VStack>

@@ -1,0 +1,5 @@
+<VStack>
+    @foreach ($files as $i => $file)
+        <Label text="{{ $i + 1 }}. {{ $file }}" />
+    @endforeach
+</VStack>

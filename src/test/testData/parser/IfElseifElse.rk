@@ -1,0 +1,9 @@
+<VStack>
+    @if ($count > 10 && !$muted)
+        <Label text="Many" />
+    @elseif ($count === 0)
+        <Label text="None" />
+    @else
+        <Label text="{{ $count > 1 ? 'Some' : 'One' }}" />
+    @endif
+</VStack>
