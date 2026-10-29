@@ -44,6 +44,8 @@ intellijPlatform {
         }
     }
     pluginVerification {
+        // Plugin id is fixed as dev.ragekit.phpstorm; the verifier warns about the word 'phpstorm' in ids.
+        freeArgs = listOf("-mute", "TemplateWordInPluginId")
         ides {
             create(IntelliJPlatformType.PhpStorm, "2025.1.4.1")
             recommended()

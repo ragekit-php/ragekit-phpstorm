@@ -3,9 +3,26 @@
     <name>RageKit</name>
     <vendor>hunwalk</vendor>
     <description><![CDATA[
-        Support for RageKit <code>.rk</code> templates in PhpStorm: syntax highlighting,
-        completion, navigation and inspections.
+        <p>Support for <a href="https://github.com/hunwalk/ragekit">RageKit</a> <code>.rk</code> templates
+        (Rageblade: XML elements, <code>{{ }}</code> expressions, <code>@if</code>/<code>@foreach</code>/<code>@style</code>)
+        in PhpStorm.</p>
+        <ul>
+            <li>Syntax highlighting, brace/tag matching, folding, comments and a colour settings page.</li>
+            <li>Completion that knows the owning PHP class: elements (kit, built-in, child components),
+                attributes and enum values, properties, methods, constants, loop variables,
+                <code>$store</code> / <code>$assets</code> / <code>$context</code> paths, event handlers and style keys.</li>
+            <li>Navigation: Ctrl+click from a template reference to its PHP declaration, gutter icons between a class
+                and its template, Ctrl+click on the path in <code>template()</code>.</li>
+            <li>Find Usages and Rename of PHP properties and methods reach templates.</li>
+            <li>Editor checks with quick-fixes: unknown element, attribute, property, method or style, unclosed
+                directives, misplaced directives, missing template file. Checks stay quiet when unsure.</li>
+        </ul>
+        <p>Runs entirely on the IDE backend, so it works over JetBrains Gateway when installed on the host.
+        Requires PhpStorm 2025.1 or newer.</p>
     ]]></description>
+    <change-notes><![CDATA[
+        <p>0.1.0: first release.</p>
+    ]]></change-notes>
 
     <depends>com.intellij.modules.platform</depends>
     <depends>com.jetbrains.php</depends>

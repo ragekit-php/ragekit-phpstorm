@@ -1,0 +1,77 @@
+# RageKit for PhpStorm
+
+Support for [RageKit](https://github.com/hunwalk/ragekit) `.rk` templates (Rageblade: XML elements,
+`{{ }}` expressions, `@if` / `@foreach` / `@style`) in PhpStorm. Version 0.1.0.
+
+## What it does
+
+- **Language support**: file type and icon, syntax highlighting, tag / `{{ }}` / directive matching,
+  folding, `Ctrl+/` comments, colour settings page.
+- **Completion** that knows the owning PHP class: elements (kit, built-in, child components,
+  `prefix:Element`), attributes and enum values, public properties, methods and constants, `@foreach`
+  variables, collection item members, `$store`, `$assets`, `$context`, event handlers, and `STYLES` keys.
+- **Navigation**: Ctrl+click from a template reference to the PHP declaration; gutter icons between a
+  class and its template; Ctrl+click on the path in `template()`.
+- **Find Usages / Rename** of PHP properties and methods reach templates.
+- **Editor checks** with quick-fixes: unknown element, attribute, property, method or style, unclosed or
+  misplaced directives, text content where not allowed, missing template file. Checks stay silent when
+  the plugin cannot be sure (no false errors).
+
+Everything runs on the IDE backend: nothing runs PHP or spawns a process while typing.
+
+## Install
+
+Build the zip (`./gradlew buildPlugin`, output in `build/distributions/`), then:
+
+- **Locally**: `Settings → Plugins → ⚙ → Install Plugin from Disk…` and pick the zip.
+- **Over JetBrains Gateway**: install on the **host**, not the client:
+  `Settings → Plugins (Host)` → ⚙ → Install Plugin from Disk…, then restart the backend.
+- **Sandbox IDE**: `./gradlew runLocalPhpStorm` starts the local PhpStorm 2025.1.4.1 with the plugin
+  (needs a desktop session).
+
+Requires PhpStorm 2025.1 or newer (build 251+).
+
+## Development
+
+```
+./gradlew test            # 136 tests
+./gradlew buildPlugin     # zip in build/distributions/
+./gradlew verifyPlugin    # Plugin Verifier against PhpStorm 2025.1.4.1 and 2025.2.x
+```
+
+## Known limits
+
+- Find Usages and Rename that start from a PHP `STYLES` key do not reach templates. Ctrl+click from the
+  template to the key works.
+- Find Usages on RageKit base-class members (e.g. `Window::back`) does not list template handlers.
+- Renaming an asset group key or a `@foreach` loop variable is not supported.
+- Some checks stay silent rather than guess: `$assets` names, `self::X` constants, `$context->m()`,
+  an unknown `xmlns` kit, and members of legacy `each=` items.
+- Built-in element and attribute data is for RageKit 0.8.1. Element and attribute checks pause when the
+  RageKit version cannot be determined or is newer than 0.8.1.
+- The pre-Rageblade syntax (`{name}`, `each=`, `when=`) is highlighted without errors, nothing more.
+
+## Plugin Verifier
+
+`./gradlew verifyPlugin` checks PhpStorm 2025.1.4.1, 2025.1.7.2, 2025.2.6.2, 2025.3.6.1, 2026.1.5,
+2026.2.3 and 263.x: all Compatible, with no deprecated, internal, experimental or unstable API usage
+reported. `build.gradle.kts` mutes the verifier's `TemplateWordInPluginId` notice (the plugin id
+`dev.ragekit.phpstorm` contains "phpstorm"; fine for a personal install, rename before any Marketplace upload).
+
+## Trying it
+
+Manual check list for the author (not automated here):
+
+1. `./gradlew runLocalPhpStorm`, open `~/projects/ragekit`.
+2. In `demo/kitchen-sink`: colours look right; `Button` completes; Ctrl+click on `{{ $… }}` jumps to the
+   PHP property; rename a property in PHP and see the template update; no file is red.
+3. Install the zip on a Gateway host (`Settings → Plugins (Host)`) and repeat on one template.
+
+Results:
+
+- runLocalPhpStorm check: not yet run.
+- Gateway check: not yet run.
+
+## Licence
+
+GPLv3, see [LICENSE](LICENSE).
