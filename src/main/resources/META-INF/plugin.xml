@@ -31,5 +31,8 @@
                                         implementationClass="dev.ragekit.phpstorm.navigation.PhpTemplateLineMarkerProvider"/>
         <codeInsight.lineMarkerProvider language="Rk"
                                         implementationClass="dev.ragekit.phpstorm.navigation.RkLineMarkerProvider"/>
+        <completion.contributor language="Rk"
+                                implementationClass="dev.ragekit.phpstorm.completion.RkCompletionContributor"/>
+        <typedHandler implementation="dev.ragekit.phpstorm.completion.RkTypedHandler"/>
     </extensions>
 </idea-plugin>
