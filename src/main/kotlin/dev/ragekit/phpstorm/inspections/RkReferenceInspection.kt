@@ -26,7 +26,7 @@ import dev.ragekit.phpstorm.resolve.RkVarTarget
  * `ValueCompiler`, `StyleResolver`, `RowType`). Silent whenever the owner class is unknown (orphan template,
  * computed `template()`), and for each chain whose class can't be established: no single RootStore for
  * `$store`, a store property whose class doesn't resolve, a loop item without a known Collection `OF` class, or a
- * `STYLES` that can't be read completely. A name RageKit would reject for another reason (a method used as a
+ * `STYLES` that can't be read completely, and for RageKit's base members (close, maximized…) when RageKit's PHP can't be read. A name RageKit would reject for another reason (a method used as a
  * property, a property called as a method) is left alone.
  */
 class RkReferenceInspection : LocalInspectionTool() {
@@ -49,7 +49,8 @@ class RkReferenceInspection : LocalInspectionTool() {
 
     /** A property, any public method or a constant of [cls] named [name]: something RageKit at least recognises. */
     private fun known(cls: PhpClass, name: String): Boolean =
-        RkPhp.publicProperties(cls).any { it.name == name } ||
+        RkPhp.mayBeUnreadBaseMember(cls, name) ||
+            RkPhp.publicProperties(cls).any { it.name == name } ||
             RkPhp.publicMethods(cls, withoutRequiredParams = false).any { it.name.equals(name, ignoreCase = true) } ||
             RkPhp.constants(cls).any { it.name == name }
 
@@ -78,8 +79,10 @@ class RkReferenceInspection : LocalInspectionTool() {
     /** `greeting()` in an expression, `increment` / `press('x')` as a handler. */
     private fun call(expr: RkCallExpr, holder: ProblemsHolder) {
         if (expr.isContext) return
-        if (expr.references.isEmpty()) return // count(): built in
-        method(expr, expr.nameElement, expr.name, inHandler = expr.parent is RkHandler, holder)
+        val inHandler = expr.parent is RkHandler
+        // ExpressionCompiler: count() is built in unless the owner has a `count` method (then it's that, and known).
+        if (!inHandler && expr.name.equals("count", ignoreCase = true)) return
+        method(expr, expr.nameElement, expr.name, inHandler, holder)
     }
 
     /** A call of the owner's method (`ExpressionCompiler::call`, `ValueCompiler::ragebladeHandler`). */
@@ -87,7 +90,7 @@ class RkReferenceInspection : LocalInspectionTool() {
         val owner = owner(expr) ?: return
         val cls = owner.phpClass
         val methods = RkPhp.publicMethods(cls, withoutRequiredParams = false)
-        if (methods.any { it.name.equals(name, ignoreCase = true) }) return
+        if (methods.any { it.name.equals(name, ignoreCase = true) } || RkPhp.mayBeUnreadBaseMember(cls, name)) return
         val range = rangeIn(expr, nameElement)
         if (inHandler) {
             holder.registerProblem(expr, range, "'$name' is not a public method of ${cls.name}",

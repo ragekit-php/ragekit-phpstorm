@@ -14,8 +14,9 @@ Support for [RageKit](https://github.com/hunwalk/ragekit) `.rk` templates (Rageb
   class and its template; Ctrl+click on the path in `template()`.
 - **Find Usages / Rename** of PHP properties and methods reach templates.
 - **Editor checks** with quick-fixes: unknown element, attribute, property, method or style, unclosed or
-  misplaced directives, text content where not allowed, missing template file. Checks stay silent when
-  the plugin cannot be sure (no false errors).
+  misplaced directives, text content where not allowed, missing template file. The checks are designed
+  to stay quiet when the plugin is unsure (unknown owner class, kit or RageKit version), so they aim never
+  to flag what `ragekit build` accepts.
 
 Everything runs on the IDE backend: nothing runs PHP or spawns a process while typing.
 
@@ -26,15 +27,15 @@ Build the zip (`./gradlew buildPlugin`, output in `build/distributions/`), then:
 - **Locally**: `Settings → Plugins → ⚙ → Install Plugin from Disk…` and pick the zip.
 - **Over JetBrains Gateway**: install on the **host**, not the client:
   `Settings → Plugins (Host)` → ⚙ → Install Plugin from Disk…, then restart the backend.
-- **Sandbox IDE**: `./gradlew runLocalPhpStorm` starts the local PhpStorm 2025.1.4.1 with the plugin
-  (needs a desktop session).
+- **Sandbox IDE**: `./gradlew runLocalPhpStorm` starts the local PhpStorm whose path is set in
+  `build.gradle.kts` (`runLocalPhpStorm` → `localPath`) with the plugin (needs a desktop session).
 
 Requires PhpStorm 2025.1 or newer (build 251+).
 
 ## Development
 
 ```
-./gradlew test            # 136 tests
+./gradlew test            # unit and fixture tests
 ./gradlew buildPlugin     # zip in build/distributions/
 ./gradlew verifyPlugin    # Plugin Verifier against PhpStorm 2025.1.4.1 and 2025.2.x
 ```

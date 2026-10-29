@@ -1,5 +1,6 @@
 package dev.ragekit.phpstorm.resolve
 
+import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiElementResolveResult
@@ -20,13 +21,14 @@ import dev.ragekit.phpstorm.lang.psi.RkAttribute
 import dev.ragekit.phpstorm.lang.psi.RkAttributeValue
 import dev.ragekit.phpstorm.lang.psi.RkCallExpr
 import dev.ragekit.phpstorm.lang.psi.RkConstExpr
-import dev.ragekit.phpstorm.lang.psi.RkHandler
 import dev.ragekit.phpstorm.lang.psi.RkLiteralExpr
 import dev.ragekit.phpstorm.lang.psi.RkMemberExpr
 import dev.ragekit.phpstorm.lang.psi.RkStoreExpr
 import dev.ragekit.phpstorm.lang.psi.RkStyleDirective
 import dev.ragekit.phpstorm.lang.psi.RkTag
 import dev.ragekit.phpstorm.lang.psi.RkVariableExpr
+import dev.ragekit.phpstorm.model.Builtins
+import dev.ragekit.phpstorm.model.ElementCatalog
 import dev.ragekit.phpstorm.model.ElementCatalogs
 import dev.ragekit.phpstorm.model.ElementSource
 import dev.ragekit.phpstorm.php.OwnerKind
@@ -41,8 +43,11 @@ abstract class RkReference(element: PsiElement, range: TextRange) : PsiPolyVaria
     /** What the name refers to; empty when unknown. */
     protected abstract fun targets(): List<PsiElement>
 
-    final override fun multiResolve(incompleteCode: Boolean): Array<ResolveResult> =
-        ResolveCache.getInstance(element.project).resolveWithCaching(this, RESOLVER, false, incompleteCode)
+    /** Nothing while indexing: every target is looked up in PHP's index (and isn't cached as empty meanwhile). */
+    final override fun multiResolve(incompleteCode: Boolean): Array<ResolveResult> {
+        if (DumbService.isDumb(element.project)) return ResolveResult.EMPTY_ARRAY
+        return ResolveCache.getInstance(element.project).resolveWithCaching(this, RESOLVER, false, incompleteCode)
+    }
 
     override fun getVariants(): Array<Any> = emptyArray()
 
@@ -112,6 +117,7 @@ class RkVariableReference(element: RkVariableExpr, range: TextRange) : RkReferen
 /** `greeting()`, a handler's `increment` / `press('x')`, `$this->m()` → the owner's public method. */
 class RkMethodReference(element: PsiElement, range: TextRange, private val name: String) : RkReference(element, range) {
     override fun targets(): List<PsiElement> {
+        // `count(…)` without a `count` method of the owner's is ExpressionCompiler's built-in: then this is empty too.
         val owner = RkScope.owner(element) ?: return emptyList()
         return listOfNotNull(RkScope.member(owner.phpClass, name, call = true))
     }
@@ -186,6 +192,7 @@ class RkStyleReference(element: PsiElement, range: TextRange, private val name: 
 class RkTagReference(element: RkTag, range: TextRange) : RkReference(element, range) {
     override fun targets(): List<PsiElement> {
         val tag = element as RkTag
+        if (ElementCatalogs.forFile(tag.containingFile).find(tag)?.source != ElementSource.COMPONENT) return emptyList()
         val rk = RkScope.rk(tag) ?: return emptyList()
         return listOfNotNull(RkPhp.childComponents(rk, tag.project)[tag.localName])
     }
@@ -261,16 +268,9 @@ object RkReferences {
         val name = token.text
         val range = rangeOf(element, token)
         if (element.isContext) return arrayOf(RkContextReference(element, range, name))
-        if (name.equals("count", ignoreCase = true) && !isHandler(element)) {
-            // ExpressionCompiler: count() is built in unless the owner has a public `count` method of its own.
-            val owner = RkScope.owner(element) ?: return PsiReference.EMPTY_ARRAY
-            if (RkScope.member(owner.phpClass, name, call = true) == null) return PsiReference.EMPTY_ARRAY
-        }
+        // `count()` too: whether it is built in depends on the owner (index), so that is decided when resolving.
         return arrayOf(RkMethodReference(element, range, name))
     }
-
-    /** The call is a handler's own method (`onClick="count"`), not a call inside its arguments. */
-    private fun isHandler(element: RkCallExpr): Boolean = element.parent is RkHandler
 
     private fun styleName(element: RkLiteralExpr): Array<PsiReference> {
         if (element.kind != RkLiteralExpr.Kind.STRING) return PsiReference.EMPTY_ARRAY
@@ -301,10 +301,13 @@ object RkReferences {
         return out.toTypedArray()
     }
 
+    /**
+     * An unprefixed tag outside any `xmlns="kit"` that isn't a built-in (built-ins come before child components) may
+     * be a child component; whether it is needs the index, so [RkTagReference] decides that when resolving.
+     */
     private fun tag(tag: RkTag): Array<PsiReference> {
-        if (tag.prefix != null || tag.name.isEmpty()) return PsiReference.EMPTY_ARRAY
-        val spec = ElementCatalogs.forFile(tag.containingFile).elements[tag.name]
-        if (spec?.source != ElementSource.COMPONENT) return PsiReference.EMPTY_ARRAY
+        if (tag.prefix != null || tag.name.isEmpty() || tag.name in Builtins.elements) return PsiReference.EMPTY_ARRAY
+        if (ElementCatalog.defaultNamespaceOf(tag) != null) return PsiReference.EMPTY_ARRAY
         return listOfNotNull(tag.nameElement, tag.endNameElement)
             .map { RkTagReference(tag, rangeOf(tag, it)) }
             .toTypedArray()

@@ -119,6 +119,31 @@ class RkProjectModelTest : BasePlatformTestCase() {
         assertEquals(ElementSource.BUILTIN, c.find(tag(file, "VStack"))!!.source)
     }
 
+    /**
+     * A plain `xmlns="kit"` puts the tag and its unprefixed descendants in that kit, as the DOM does
+     * (ElementDispatcher::bare sends every namespaced tag to the kit), until a nested `xmlns` changes it.
+     */
+    fun testDefaultNamespaceResolvesInKit() {
+        RkFixtures.repoLayout(myFixture, demos = listOf("kit-demo"))
+        val file = rk(
+            "demo/kit-demo/templates/T.rk",
+            "<VStack><ImageButton xmlns=\"icons\"/><HStack xmlns=\"icons\"><Label/></HStack>" +
+                "<View xmlns=\"nope\"><Button/></View><Card xmlns=\"icons\"><Tabs xmlns=\"\"/></Card></VStack>",
+        )
+        val c = catalog(file)
+        assertEquals(ElementSource.KIT, c.find(tag(file, "ImageButton"))!!.source)
+        assertEquals(setOf("image", "text"), c.find(tag(file, "ImageButton"))!!.props.keys)
+        assertNull(c.find(tag(file, "HStack")))
+        assertNull(c.find(tag(file, "Label")))
+        assertNull(c.find(tag(file, "View")))
+        assertNull(c.find(tag(file, "Button")))
+        assertEquals(ElementSource.BUILTIN, c.find(tag(file, "Tabs"))!!.source)
+        assertEquals("icons", ElementCatalog.defaultNamespaceOf(tag(file, "Label")))
+        assertEquals("nope", ElementCatalog.defaultNamespaceOf(tag(file, "Button")))
+        assertNull(ElementCatalog.defaultNamespaceOf(tag(file, "Tabs")))
+        assertNull(ElementCatalog.defaultNamespaceOf(tag(file, "VStack")))
+    }
+
     fun testUndeclaredPrefixFindsNothing() {
         RkFixtures.repoLayout(myFixture, demos = listOf("kit-demo"))
         val file = rk("demo/kit-demo/templates/T.rk", "<VStack><ui:ImageButton/></VStack>")
@@ -164,6 +189,27 @@ class RkProjectModelTest : BasePlatformTestCase() {
         assertEquals("0.9.2", RageKitVersion.installed(RkProjects.forFile(project, file.virtualFile)!!))
         assertFalse(catalog(file).checkElements)
     }
+
+    /** In the RageKit repo, unreleased CHANGELOG entries mean the code is ahead of the last release: unknown. */
+    fun testChangelogWithUnreleasedChangesIsUnknown() {
+        val root = RkFixtures.repoLayout(myFixture, demos = listOf("navigator"))
+        val file = rk("demo/navigator/templates/X.rk")
+        val rk = RkProjects.forFile(project, file.virtualFile)!!
+        assertEquals("0.8.1", RageKitVersion.installed(rk))
+        assertTrue(catalog(file).checkElements)
+
+        saveText(root.findChild("CHANGELOG.md")!!,
+            "# Changelog\n\n## [Unreleased]\n\n  \n\n## [0.8.1] - 2026-10-29\n\n- things\n")
+        assertEquals("0.8.1", RageKitVersion.installed(rk))
+
+        saveText(root.findChild("CHANGELOG.md")!!,
+            "# Changelog\n\n## [Unreleased]\n\n### Added\n- a new element\n\n## [0.8.1] - 2026-10-29\n\n- things\n")
+        assertNull(RageKitVersion.installed(rk))
+        assertFalse(catalog(file).checkElements)
+    }
+
+    private fun saveText(file: com.intellij.openapi.vfs.VirtualFile, text: String) =
+        com.intellij.openapi.application.WriteAction.runAndWait<Throwable> { com.intellij.openapi.vfs.VfsUtil.saveText(file, text) }
 
     fun testUnknownVersionIsNotConfident() {
         // An app with its own kit and no vendor/: no RageKit root, so no version.

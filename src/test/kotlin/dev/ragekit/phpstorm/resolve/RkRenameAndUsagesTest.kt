@@ -6,9 +6,11 @@ import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiManager
 import com.intellij.psi.search.GlobalSearchScope
+import com.intellij.psi.search.LocalSearchScope
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.jetbrains.php.lang.psi.elements.Field
+import com.jetbrains.php.lang.psi.elements.Method
 import com.jetbrains.php.lang.psi.elements.PhpClass
 import dev.ragekit.phpstorm.lang.RkFileType
 import dev.ragekit.phpstorm.testutil.RkFixtures
@@ -136,5 +138,20 @@ class RkRenameAndUsagesTest : BasePlatformTestCase() {
         assertTrue(shared.toString(), shared.any { it.endsWith("/c/templates/Use.rk") })
         assertTrue(shared.toString(), shared.any { it.endsWith("/d/templates/Use.rk") })
         assertFalse(shared.toString(), shared.any { it.endsWith("/a/templates/HomeScreen.rk") })
+    }
+
+    /** Cheap filters first: a private member or a local scope without templates never gets to the app scan. */
+    fun testSearchSkipsWhatTemplatesCantReach() {
+        RkFixtures.repoLayout(myFixture, demos = listOf("counter-slint"))
+        caret(counterPhp, "function log", 10)
+        val log = PsiTreeUtil.getParentOfType(myFixture.file.findElementAt(myFixture.caretOffset), Method::class.java, false)!!
+        assertEmpty(RkReferencesSearch.templatesFor(log, GlobalSearchScope.allScope(project)))
+
+        caret(counterPhp, "function increment", 10)
+        val increment = PsiTreeUtil.getParentOfType(myFixture.file.findElementAt(myFixture.caretOffset), Method::class.java, false)!!
+        assertEmpty(RkReferencesSearch.templatesFor(increment, LocalSearchScope(myFixture.file)))
+        assertTrue(RkReferencesSearch.templatesFor(increment, GlobalSearchScope.allScope(project)).any { it.name == "CounterScreen.rk" })
+        val template = PsiManager.getInstance(project).findFile(myFixture.tempDirFixture.getFile(counter)!!)!!
+        assertEquals(listOf("CounterScreen.rk"), RkReferencesSearch.templatesFor(increment, LocalSearchScope(template)).map { it.name })
     }
 }

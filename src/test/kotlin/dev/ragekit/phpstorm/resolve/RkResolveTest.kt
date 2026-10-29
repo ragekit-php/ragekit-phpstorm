@@ -9,6 +9,7 @@ import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFileFactory
 import com.intellij.psi.PsiPolyVariantReference
 import com.intellij.psi.util.PsiTreeUtil
+import com.intellij.testFramework.DumbModeTestUtils
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.jetbrains.php.lang.psi.elements.Field
 import com.jetbrains.php.lang.psi.elements.Method
@@ -299,7 +300,29 @@ class RkResolveTest : BasePlatformTestCase() {
         val path = "demo/counter-slint/templates/CounterScreen.rk"
         val original = myFixture.tempDirFixture.getFile(path)!!.let { String(it.contentsToByteArray()) }
         caret(path, "count(", 2, text = original.replace("Count: {{ \$count }}", "Count: {{ count(\$history) }}"))
-        assertNull(referenceAtCaret())
+        // The reference exists (deciding needs the index) but resolves to nothing: no `count` method of the owner's.
+        assertNull(referenceAtCaret()?.resolve())
+    }
+
+    /** In dumb mode references are still handed out (getReferences never reaches the index) and resolve to nothing. */
+    fun testReferencesInDumbMode() {
+        RkFixtures.repoLayout(myFixture, demos = listOf("counter-slint"))
+        caret("demo/counter-slint/templates/CounterScreen.rk", "<VStack", text =
+            "<VStack>\n    <History entries=\"{{ \$history }}\" />\n    <Label text=\"{{ count(\$history) }} {{ \$count }}\" />\n" +
+                "    <Button text=\"+\" onClick=\"increment\" />\n</VStack>\n")
+        val file = myFixture.file
+        var seen = 0
+        DumbModeTestUtils.runInDumbModeSynchronously(project) {
+            for (element in PsiTreeUtil.collectElements(file) { true }) {
+                for (reference in element.references) {
+                    seen++
+                    assertEmpty((reference as PsiPolyVariantReference).multiResolve(false))
+                }
+            }
+        }
+        assertTrue("no references in dumb mode", seen >= 4)
+        val history = PsiTreeUtil.findChildrenOfType(file, dev.ragekit.phpstorm.lang.psi.RkTag::class.java).first { it.name == "History" }
+        assertEquals("\\Demo\\History", (history.reference!!.resolve() as PhpClass).fqn)
     }
 
     fun testUnknownOwnerResolvesNothing() {

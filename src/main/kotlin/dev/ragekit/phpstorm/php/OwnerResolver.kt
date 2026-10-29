@@ -42,9 +42,10 @@ object OwnerResolver {
 
     /** The template [phpClass] compiles with (its `template()` literal, else the convention); null when unknown or missing. */
     fun templateOf(phpClass: PhpClass): PsiFile? {
-        if (phpClass.isInterface || phpClass.isTrait || !RkPhp.isSubclassOf(phpClass, RkPhp.COMPONENT)) return null
+        if (phpClass.isInterface || phpClass.isTrait) return null
+        // Cheapest first (the gutter asks for every PHP class): outside any app there is nothing to walk.
         val rk = RkPhp.rkOf(phpClass) ?: return null
-        if (!RkPhp.isInProject(phpClass, rk)) return null
+        if (!RkPhp.isInProject(phpClass, rk) || !RkPhp.isSubclassOf(phpClass, RkPhp.COMPONENT)) return null
         val file = when (val declared = declaredTemplate(phpClass)) {
             is DeclaredTemplate.Literal -> RkPhp.resolvePath(declared.path, rk)
             DeclaredTemplate.None -> conventionalTemplate(phpClass, rk)

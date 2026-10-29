@@ -181,6 +181,90 @@ class RkInspectionsTest : BasePlatformTestCase() {
         assertEmpty(rageKitProblems().map { it.description })
     }
 
+    /** RageKit installed at a version we know, but the project's kit isn't there: elements and attributes are unknown. */
+    fun testMissingKitWithKnownVersionNoElementErrors() {
+        RkFixtures.app(myFixture, projectYml = "name: app\nragekit:\n  kit: nope\n", rageKitVersion = "0.8.1")
+        open("app/templates/Home.rk", "<VStack>\n    <Wibble foo=\"1\" />\n    <Label colour=\"x\" />\n</VStack>\n")
+        assertEmpty(rageKitProblems().map { it.description })
+    }
+
+    private fun mainWindow() = php("App", """
+        use RageKit\Window;
+
+        final class MainWindow extends Window
+        {
+            public string ${'$'}title = 'x';
+
+            public static function template(): string
+            {
+                return 'templates/Main.rk';
+            }
+        }
+    """.trimIndent())
+
+    private val windowTemplate =
+        "<VStack>\n    <Label text=\"{{ \$title }} {{ \$maximized }}\" />\n    <Button text=\"x\" onClick=\"close\" />\n" +
+            "    <Button text=\"m\" onClick=\"toggleMaximize\" />\n</VStack>\n"
+
+    /** No RageKit PHP on disk (composer install not run): its base members can't be listed, so they aren't flagged. */
+    fun testBaseMembersWithoutRageKitPhp() {
+        RkFixtures.app(myFixture, rageKit = false, files = mapOf("src/MainWindow.php" to mainWindow()))
+        open("app/templates/Main.rk", windowTemplate)
+        assertEmpty(rageKitProblems().map { it.description })
+    }
+
+    /** The owner resolves (other apps' RageKit copies name Window), but this app's own RageKit isn't on disk. */
+    fun testBaseMembersWhenOwnRageKitIsMissing() {
+        RkFixtures.app(myFixture, dir = "a", projectYml = "name: a\n")
+        RkFixtures.app(myFixture, dir = "b", projectYml = "name: b\n")
+        RkFixtures.app(myFixture, rageKit = false, files = mapOf("src/MainWindow.php" to mainWindow()))
+        open("app/templates/Main.rk", windowTemplate.replace("{{ \$title }}", "{{ \$titel }}"))
+        // The owner is known (its own members are still checked)…
+        assertEquals(listOf("'titel' is not a property, method or constant of MainWindow"), rageKitProblems().map { it.description })
+        // …and RageKit's base members aren't flagged.
+        open("app/templates/Main.rk", windowTemplate)
+        assertEmpty(rageKitProblems().map { it.description })
+    }
+
+    /** A component whose parent lives outside `sources:` (vendor/, an unlisted folder) is still a component. */
+    fun testChildComponentWithParentOutsideSources() {
+        RkFixtures.app(myFixture, rageKitVersion = "0.8.1", files = mapOf(
+            "src/MyCard.php" to php("App", "final class MyCard extends \\Lib\\BaseCard\n{\n    public string ${'$'}title = '';\n}"),
+            "vendor/lib/BaseCard.php" to php("Lib", "abstract class BaseCard extends \\RageKit\\Component\n{\n    public string ${'$'}footer = '';\n}"),
+            "src/Other.php" to php("App", "final class Other extends \\Missing\\Base\n{\n}"),
+            "src/Plain.php" to php("App", "final class Plain\n{\n}"),
+        ))
+        open("app/templates/Home.rk", "<VStack>\n    <MyCard title=\"x\" footer=\"y\" />\n    <Other />\n    <Plain />\n</VStack>\n")
+        assertEquals(listOf("unknown element <Plain>"), rageKitProblems().map { it.description })
+        val catalog = dev.ragekit.phpstorm.model.ElementCatalogs.forFile(myFixture.file)
+        assertEquals(setOf("title", "footer"), catalog.elements["MyCard"]!!.props.keys)
+    }
+
+    /** `xmlns="kit"`: unprefixed tags resolve in that kit (the DOM namespaces them; ElementDispatcher sends them to the kit). */
+    fun testDefaultNamespaceKit() {
+        RkFixtures.repoLayout(myFixture, demos = listOf("kit-demo"))
+        open("demo/kit-demo/templates/PlayerScreen.rk", """
+            <VStack>
+                <ImageButton xmlns="icons" image="assets/play.svg" text="Play" onClick="play" />
+                <VStack xmlns:ui="icons">
+                    <ui:ImageButton image="assets/stop.svg" text="Stop" onClick="stop" />
+                </VStack>
+                <HStack xmlns="nope">
+                    <Wibble colour="x" />
+                </HStack>
+            </VStack>
+        """.trimIndent() + "\n")
+        assertEmpty(rageKitProblems().map { it.description })
+
+        // Built-ins are namespaced too: RageKit looks them up in the kit.
+        open("demo/kit-demo/templates/PlayerScreen.rk",
+            "<VStack>\n    <HStack xmlns=\"icons\">\n        <ImageButton image=\"a\" text=\"b\" colour=\"x\" />\n    </HStack>\n</VStack>\n")
+        assertEquals(
+            listOf("kit icons has no element <HStack>", "<ImageButton> has no attribute 'colour' (allowed: image, text, onClick, grow, when, each)"),
+            rageKitProblems().map { it.description },
+        )
+    }
+
     private fun php(namespace: String, body: String) = "<?php\n\nnamespace $namespace;\n\n$body\n"
 
     /** An app RageKit 0.8.1 checks confidently: ListScreen (templates/List.rk) and, optionally, more [files]. */

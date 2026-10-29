@@ -1,6 +1,9 @@
 package dev.ragekit.phpstorm.resolve
 
 import com.intellij.openapi.application.QueryExecutorBase
+import com.intellij.openapi.project.Project
+import com.intellij.openapi.util.Key
+import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
@@ -12,6 +15,9 @@ import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.search.LocalSearchScope
 import com.intellij.psi.search.SearchScope
 import com.intellij.psi.search.searches.ReferencesSearch
+import com.intellij.psi.util.CachedValue
+import com.intellij.psi.util.CachedValueProvider
+import com.intellij.psi.util.CachedValuesManager
 import com.intellij.util.Processor
 import com.jetbrains.php.lang.psi.elements.Field
 import com.jetbrains.php.lang.psi.elements.Method
@@ -47,8 +53,12 @@ class RkReferencesSearch : QueryExecutorBase<PsiReference, ReferencesSearch.Sear
          * isn't an app's PHP property, method, constant or class.
          */
         fun templatesFor(target: PsiElement, scope: SearchScope): List<VirtualFile> {
-            if (words(target) == null) return emptyList()
+            // Cheap checks first: the app scan below runs for every PHP rename and Find Usages.
+            if (words(target) == null || !reachable(target)) return emptyList()
+            if (scope is LocalSearchScope && scope.virtualFiles.none { it.fileType == RkFileType }) return emptyList()
+            if (scope !is GlobalSearchScope && scope !is LocalSearchScope) return emptyList()
             val project = target.project
+            if (projectYmls(project).isEmpty()) return emptyList()
             val roots = appsOf(target).map { it.root }.toSet()
             if (roots.isEmpty()) return emptyList()
             val candidates: Collection<VirtualFile> = when (scope) {
@@ -58,6 +68,24 @@ class RkReferencesSearch : QueryExecutorBase<PsiReference, ReferencesSearch.Sear
             }
             return candidates.filter { RkProjects.forFile(project, it)?.root in roots }
         }
+
+        /** Templates only reach public properties and methods (constants of any visibility, and classes). */
+        private fun reachable(target: PsiElement): Boolean = when (target) {
+            is Field -> target.isConstant || target.modifier.isPublic
+            is Method -> target.access.isPublic
+            else -> true
+        }
+
+        private val YMLS_KEY = Key.create<CachedValue<List<VirtualFile>>>("dev.ragekit.phpstorm.projectYmls")
+
+        /** Every project.yml in the project, until files are added, removed or renamed. */
+        private fun projectYmls(project: Project): List<VirtualFile> =
+            CachedValuesManager.getManager(project).getCachedValue(project, YMLS_KEY, {
+                CachedValueProvider.Result.create(
+                    FilenameIndex.getVirtualFilesByName(RkProjects.PROJECT_YML, GlobalSearchScope.allScope(project)).toList(),
+                    VirtualFileManager.VFS_STRUCTURE_MODIFICATIONS,
+                )
+            }, false)
 
         /** The names a template writes for [target], or null when templates can't refer to it. */
         private fun words(target: PsiElement): List<String>? {
@@ -75,7 +103,7 @@ class RkReferencesSearch : QueryExecutorBase<PsiReference, ReferencesSearch.Sear
          * (`../shared`), or another app's folder, can be listed by several.
          */
         private fun appsOf(target: PsiElement): List<RkProject> =
-            FilenameIndex.getVirtualFilesByName(RkProjects.PROJECT_YML, GlobalSearchScope.allScope(target.project))
+            projectYmls(target.project).filter { it.isValid }
                 .mapNotNull { RkProjects.forFile(target.project, it) }
                 .distinctBy { it.root }
                 .filter { RkPhp.isInProject(target, it) }

@@ -4,6 +4,7 @@ import com.intellij.openapi.vfs.VirtualFile
 
 object RageKitVersion {
     private val RELEASE_HEADING = Regex("""^## \[(\d+(?:\.\d+)*[^\]]*)]""", RegexOption.MULTILINE)
+    private val UNRELEASED_HEADING = Regex("""^## \[Unreleased]""", setOf(RegexOption.MULTILINE, RegexOption.IGNORE_CASE))
 
     /** Composer's record of installed packages, if the app has one. */
     fun installedJson(rk: RkProject): VirtualFile? = rk.root.findFileByRelativePath("vendor/composer/installed.json")
@@ -13,7 +14,8 @@ object RageKitVersion {
 
     /**
      * The RageKit version the app uses: `ragekit/ragekit` in vendor/composer/installed.json (leading "v" stripped),
-     * else the first released `## [x.y.z]` heading of the RageKit repo's CHANGELOG.md; null when neither says.
+     * else the first released `## [x.y.z]` heading of the RageKit repo's CHANGELOG.md; null when neither says. A repo
+     * whose `## [Unreleased]` section has entries is ahead of that release, so its version is unknown (null) too.
      */
     fun installed(rk: RkProject): String? {
         val installed = installedJson(rk)
@@ -23,7 +25,12 @@ object RageKitVersion {
         }
         val changelog = changelog(rk)?.takeIf { !it.isDirectory } ?: return null
         val text = KitLoader.readText(changelog) ?: return null
-        return RELEASE_HEADING.find(text)?.groupValues?.get(1)
+        val release = RELEASE_HEADING.find(text) ?: return null
+        val unreleased = UNRELEASED_HEADING.find(text)
+        if (unreleased != null && unreleased.range.first < release.range.first) {
+            if (text.substring(unreleased.range.last + 1, release.range.first).isNotBlank()) return null
+        }
+        return release.groupValues[1]
     }
 
     /**

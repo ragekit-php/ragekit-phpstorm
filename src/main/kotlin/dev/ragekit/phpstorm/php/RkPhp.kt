@@ -304,10 +304,46 @@ object RkPhp {
             classes += current
             val parent = current.superFQN?.takeIf { it.isNotEmpty() && it != "\\" } ?: return Lineage(classes, null)
             if (isRageKit(parent)) return Lineage(classes, normalize(parent))
-            current = findClass(parent, rk, cls.project)
+            current = findClass(parent, rk, cls.project) ?: findParentOutsideSources(parent, rk, cls.project)
         }
         return Lineage(classes, null)
     }
+
+    /**
+     * A parent class that isn't among the app's sources (vendor/, an unlisted folder): PHP still loads it through the
+     * autoloader and reflection follows it (introspect.php), so the hierarchy goes on there. The one copy under the
+     * app's folder, else the only one in the project; null when there is none or it's ambiguous.
+     */
+    private fun findParentOutsideSources(fqn: String, rk: RkProject?, project: Project): PhpClass? {
+        val all = PhpIndex.getInstance(project).getAnyByFQN(normalize(fqn)).filter { !it.isInterface && !it.isTrait }
+        val root = rk?.root
+        if (root != null) {
+            all.filter { c -> virtualFile(c)?.let { VfsUtilCore.isAncestor(root, it, true) } == true }.singleOrNull()?.let { return it }
+        }
+        return all.singleOrNull()
+    }
+
+    /**
+     * Whether [name] may be one of RageKit's base members ([BASE_MEMBERS_SHOWN]) that [cls] inherits but which can't
+     * be read: RageKit's PHP isn't on disk for the app (composer install not run) or several copies compete.
+     */
+    fun mayBeUnreadBaseMember(cls: PhpClass, name: String): Boolean {
+        if (BASE_MEMBERS_SHOWN.none { it.equals(name, ignoreCase = true) }) return false
+        val lineage = lineage(cls)
+        val rk = rkOf(cls)
+        return rageKitAncestors(lineage.base).any { rageKitClass(it, rk, cls.project) == null }
+    }
+
+    /**
+     * Whether the app may have a child component named [shortName] that couldn't be established: a concrete class of
+     * that name among its sources whose parent chain ends at a class that can't be found (or is ambiguous), so
+     * whether it is a Component is unknown.
+     */
+    fun mayBeChildComponent(rk: RkProject, shortName: String, project: Project): Boolean =
+        PhpIndex.getInstance(project).getClassesByName(shortName).any { c ->
+            !c.isAbstract && !c.isInterface && !c.isTrait && !isRageKit(c.fqn) && isInProject(c, rk) &&
+                lineage(c).let { it.base == null && !it.classes.last().superFQN.isNullOrEmpty() && it.classes.last().superFQN != "\\" }
+        }
 
     /** [base] and RageKit's classes above it, nearest first. */
     private fun rageKitAncestors(base: String?): List<String> {
