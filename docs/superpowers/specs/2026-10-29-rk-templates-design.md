@@ -130,15 +130,19 @@ Researched in `~/projects/ragekit`:
 
 ## My calls (the author can overrule)
 
-- **Language architecture:** `.rk` is a template language over XML, the way PhpStorm handles Blade:
-  a custom lexer/parser for Rageblade (`{{ }}`, directives, expression syntax) with XML as the
-  template data language, so XML tag/attribute handling comes from the platform. Rageblade
-  expressions get their own small PSI (not PHP injection), because `$count` in a template means
-  `$this->count` and PHP injection would flag it as undefined. A short spike should confirm this
-  before the rest is built on it.
+- **Language architecture:** `.rk` is **one custom language with its own lexer and parser**
+  covering elements, attributes, `{{ }}`, directives, `@style(...)` and comments. (An earlier draft
+  layered it over PhpStorm's XML support, like Blade over HTML. Reading RageKit's
+  `Rageblade/Directives.php` ruled that out: `.rk` is deliberately not XML. Handler values may contain
+  raw `<` and `&&` (`onClick="pick($a < 3 && $ok)"`), `<Text>Score < 10</Text>` is text, a bare `&`
+  is allowed, and `@style([...])` sits inside a tag. The XML parser would paint all of those red,
+  breaking the "no false errors" rule.) The lexer mirrors `Directives.php`'s rules, so
+  its idea of what is an expression, a directive or text is the compiler's. Rageblade expressions
+  get their own small PSI (not PHP injection), because `$count` in a template means `$this->count`.
 - **Element data:** read the project's `kit.yml` files at runtime (cached, refreshed when they
   change), plus the bundled built-in element description. If no kit can be found, fall back to a
-  bundled copy of the shadcn kit's element list and suppress "unknown attribute" errors.
+  bundled copy of the Material kit's element list (Material is RageKit's default kit and the one
+  missing elements fall back to) and suppress "unknown attribute" errors.
 - **Owning class:** resolved through PhpStorm's PHP index: classes extending Screen/Window/Component
   whose `template()` string resolves to this file, else the path convention. With no owner, offer
   only element/attribute completion and report no reference errors.
@@ -178,4 +182,4 @@ Researched in `~/projects/ragekit`:
   keeps its own checks and must not make that later addition awkward (errors from an external
   source should be able to sit alongside its own, de-duplicated).
 - **Licence: GPLv3**, matching RageKit. Test fixtures may be copied from RageKit's demos, and the
-  shadcn element list may be bundled as the fallback.
+  Material element list may be bundled as the fallback.
