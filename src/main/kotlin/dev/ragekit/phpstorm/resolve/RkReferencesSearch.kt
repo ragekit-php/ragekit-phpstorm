@@ -1,0 +1,121 @@
+package dev.ragekit.phpstorm.resolve
+
+import com.intellij.openapi.application.QueryExecutorBase
+import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiFile
+import com.intellij.psi.PsiManager
+import com.intellij.psi.PsiReference
+import com.intellij.psi.search.FileTypeIndex
+import com.intellij.psi.search.FilenameIndex
+import com.intellij.psi.search.GlobalSearchScope
+import com.intellij.psi.search.LocalSearchScope
+import com.intellij.psi.search.SearchScope
+import com.intellij.psi.search.searches.ReferencesSearch
+import com.intellij.util.Processor
+import com.jetbrains.php.lang.psi.elements.Field
+import com.jetbrains.php.lang.psi.elements.Method
+import com.jetbrains.php.lang.psi.elements.PhpClass
+import com.jetbrains.php.lang.psi.elements.PhpNamedElement
+import dev.ragekit.phpstorm.lang.RkFileType
+import dev.ragekit.phpstorm.model.RkProject
+import dev.ragekit.phpstorm.model.RkProjects
+import dev.ragekit.phpstorm.php.RkPhp
+
+/**
+ * Finds template references to a PHP property, method, class constant or class (Find Usages and Rename). Only the
+ * `.rk` files of the RageKit app(s) the target belongs to are searched (a `../shared` source belongs to every app
+ * listing it), within the search's effective scope, and only files whose text mentions the name are parsed.
+ *
+ * Style keys (array-key string literals) aren't targets here: PhpStorm can't rename them.
+ */
+class RkReferencesSearch : QueryExecutorBase<PsiReference, ReferencesSearch.SearchParameters>(true) {
+
+    override fun processQuery(parameters: ReferencesSearch.SearchParameters, consumer: Processor<in PsiReference>) {
+        val target = parameters.elementToSearch
+        val words = words(target) ?: return
+        val ignoreCase = target !is Field // PHP method and class names are case-insensitive
+        for (vf in templatesFor(target, parameters.effectiveSearchScope)) {
+            val file = PsiManager.getInstance(target.project).findFile(vf) ?: continue
+            if (!processFile(file, target, words, ignoreCase, consumer)) return
+        }
+    }
+
+    companion object {
+        /**
+         * The `.rk` files in [scope] belonging to the app(s) whose sources hold [target]; empty for anything that
+         * isn't an app's PHP property, method, constant or class.
+         */
+        fun templatesFor(target: PsiElement, scope: SearchScope): List<VirtualFile> {
+            if (words(target) == null) return emptyList()
+            val project = target.project
+            val roots = appsOf(target).map { it.root }.toSet()
+            if (roots.isEmpty()) return emptyList()
+            val candidates: Collection<VirtualFile> = when (scope) {
+                is GlobalSearchScope -> FileTypeIndex.getFiles(RkFileType, scope)
+                is LocalSearchScope -> scope.virtualFiles.filter { it.fileType == RkFileType }
+                else -> emptyList()
+            }
+            return candidates.filter { RkProjects.forFile(project, it)?.root in roots }
+        }
+
+        /** The names a template writes for [target], or null when templates can't refer to it. */
+        private fun words(target: PsiElement): List<String>? {
+            val name = (target as? PhpNamedElement)?.name?.takeIf { it.isNotEmpty() } ?: return null
+            return when (target) {
+                // A constant is also an asset image, written in its template form (AssetRegistry::templateName).
+                is Field -> if (target.isConstant) listOf(name, RkPhp.assetName(name)).distinct() else listOf(name)
+                is Method, is PhpClass -> listOf(name)
+                else -> null
+            }
+        }
+
+        /**
+         * Every app listing [target]'s file among its sources: usually its own app, but a folder outside the apps
+         * (`../shared`), or another app's folder, can be listed by several.
+         */
+        private fun appsOf(target: PsiElement): List<RkProject> =
+            FilenameIndex.getVirtualFilesByName(RkProjects.PROJECT_YML, GlobalSearchScope.allScope(target.project))
+                .mapNotNull { RkProjects.forFile(target.project, it) }
+                .distinctBy { it.root }
+                .filter { RkPhp.isInProject(target, it) }
+
+        /** Feeds [consumer] the references in [file] to [target] at each occurrence of one of [words]. */
+        private fun processFile(
+            file: PsiFile,
+            target: PsiElement,
+            words: List<String>,
+            ignoreCase: Boolean,
+            consumer: Processor<in PsiReference>,
+        ): Boolean {
+            val text = file.viewProvider.contents
+            if (words.none { text.contains(it, ignoreCase) }) return true
+            val seen = HashSet<PsiReference>()
+            for (word in words) {
+                var at = text.indexOf(word, 0, ignoreCase)
+                while (at >= 0) {
+                    for (reference in referencesAt(file, at, word.length)) {
+                        if (seen.add(reference) && reference.isReferenceTo(target) && !consumer.process(reference)) return false
+                    }
+                    at = text.indexOf(word, at + word.length, ignoreCase)
+                }
+            }
+            return true
+        }
+
+        /** The references whose name range is exactly [start, start + length) in [file]. */
+        private fun referencesAt(file: PsiFile, start: Int, length: Int): List<PsiReference> {
+            val out = mutableListOf<PsiReference>()
+            var element: PsiElement? = file.findElementAt(start)
+            while (element != null && element !is PsiFile) {
+                val offset = element.textRange.startOffset
+                for (reference in element.references) {
+                    val range = reference.rangeInElement
+                    if (offset + range.startOffset == start && range.length == length) out += reference
+                }
+                element = element.parent
+            }
+            return out
+        }
+    }
+}

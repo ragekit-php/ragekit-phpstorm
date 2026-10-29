@@ -188,6 +188,20 @@ class RkTagReference(element: RkTag, range: TextRange) : RkReference(element, ra
         val rk = RkScope.rk(tag) ?: return emptyList()
         return listOfNotNull(RkPhp.childComponents(rk, tag.project)[tag.localName])
     }
+
+    /**
+     * Renames the start and the end tag together (end first, so the start's range stays put): both are usages of one
+     * class on one element, and once one is rewritten the other's range would be stale. The second usage then finds
+     * its name already written and leaves it.
+     */
+    override fun handleElementRename(newElementName: String): PsiElement {
+        val tag = element as RkTag
+        val old = rangeInElement.substring(tag.text)
+        for (name in listOfNotNull(tag.endNameElement, tag.nameElement)) {
+            if (name.text == old && old != newElementName) replaceRange(tag, rangeOf(tag, name), newElementName)
+        }
+        return tag
+    }
 }
 
 /** The references each template element carries (called from the PSI classes' `getReferences()`). */

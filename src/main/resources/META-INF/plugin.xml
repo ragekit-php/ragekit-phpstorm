@@ -34,5 +34,6 @@
         <completion.contributor language="Rk"
                                 implementationClass="dev.ragekit.phpstorm.completion.RkCompletionContributor"/>
         <typedHandler implementation="dev.ragekit.phpstorm.completion.RkTypedHandler"/>
+        <referencesSearch implementation="dev.ragekit.phpstorm.resolve.RkReferencesSearch"/>
     </extensions>
 </idea-plugin>
