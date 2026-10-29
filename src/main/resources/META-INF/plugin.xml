@@ -25,5 +25,11 @@
         <lang.commenter language="Rk" implementationClass="dev.ragekit.phpstorm.editor.RkCommenter"/>
         <lang.foldingBuilder language="Rk" implementationClass="dev.ragekit.phpstorm.editor.RkFoldingBuilder"/>
         <highlightUsagesHandlerFactory implementation="dev.ragekit.phpstorm.editor.RkPairHighlighterFactory"/>
+        <psi.referenceContributor language="PHP"
+                                  implementation="dev.ragekit.phpstorm.php.TemplatePathReferenceContributor"/>
+        <codeInsight.lineMarkerProvider language="PHP"
+                                        implementationClass="dev.ragekit.phpstorm.navigation.PhpTemplateLineMarkerProvider"/>
+        <codeInsight.lineMarkerProvider language="Rk"
+                                        implementationClass="dev.ragekit.phpstorm.navigation.RkLineMarkerProvider"/>
     </extensions>
 </idea-plugin>

@@ -10,14 +10,15 @@ import com.intellij.psi.util.CachedValue
 import com.intellij.psi.util.CachedValueProvider
 import com.intellij.psi.util.CachedValuesManager
 import com.intellij.psi.util.PsiModificationTracker
+import dev.ragekit.phpstorm.php.RkPhp
 
 object ElementCatalogs {
     /**
-     * The template's child components by tag (Task 6 sets this to `RkPhp.childComponents`). Expected to be cheap
-     * or cached itself: it runs whenever PSI changed since the template's catalog was last built.
+     * The template's child components by tag (`RkPhp.childComponents` as element specs). Cached itself, per app
+     * until PHP or the file tree changes: it runs whenever PSI changed since the template's catalog was last built.
      */
     @Volatile
-    internal var componentProvider: (PsiFile) -> Map<String, ElementSpec> = { emptyMap() }
+    internal var componentProvider: (PsiFile) -> Map<String, ElementSpec> = { RkPhp.componentSpecs(it) }
 
     private val CATALOG_KEY = Key.create<CachedValue<ElementCatalog>>("dev.ragekit.phpstorm.elementCatalog")
     private val KITS_KEY = Key.create<CachedValue<KitPart>>("dev.ragekit.phpstorm.kitPart")
