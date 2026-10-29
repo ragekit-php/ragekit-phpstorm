@@ -1,0 +1,4 @@
+<VStack <error descr="<VStack> has no attribute 'colour' (allowed: grow, padded, when, each)">colour</error>="red" gap="4" xmlns:m="material">
+    <Label text="x" when="true" />
+    <m:Label text="y" />
+</VStack>

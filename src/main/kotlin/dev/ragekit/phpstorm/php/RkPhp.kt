@@ -119,34 +119,58 @@ object RkPhp {
      * The keys of [cls]'s `STYLES` constant, each to its key literal. Follows `...Other::STYLES` (and `self::`,
      * `static::`, `parent::`) spreads; a constant already being expanded is skipped, so cycles end.
      */
-    fun styles(cls: PhpClass): Map<String, PsiElement> {
-        val styles = constants(cls).firstOrNull { it.name == "STYLES" } ?: return emptyMap()
+    fun styles(cls: PhpClass): Map<String, PsiElement> = readStyles(cls).first
+
+    /**
+     * [styles] when every key is known: null when a spread can't be followed, a key isn't a string literal or the
+     * value isn't an array, so a name missing from the map may still be there (unknown is not wrong). No `STYLES`
+     * constant at all is an empty map, as RageKit reads it.
+     */
+    fun stylesIfKnown(cls: PhpClass): Map<String, PsiElement>? = readStyles(cls).let { if (it.second) it.first else null }
+
+    private fun readStyles(cls: PhpClass): Pair<Map<String, PsiElement>, Boolean> {
+        val styles = constants(cls).firstOrNull { it.name == "STYLES" } ?: return emptyMap<String, PsiElement>() to true
         val out = LinkedHashMap<String, PsiElement>()
-        collectStyles(styles, out, HashSet())
-        return out
+        val walk = StyleWalk(out)
+        collectStyles(styles, walk, HashSet())
+        return out to walk.complete
     }
 
-    private fun collectStyles(constant: Field, out: MutableMap<String, PsiElement>, visiting: MutableSet<String>) {
-        val owner = constant.containingClass ?: return
+    private class StyleWalk(val out: MutableMap<String, PsiElement>) {
+        var complete = true
+    }
+
+    private fun collectStyles(constant: Field, walk: StyleWalk, visiting: MutableSet<String>) {
+        val owner = constant.containingClass ?: return run { walk.complete = false }
         if (!visiting.add(owner.fqn.lowercase() + "::" + constant.name)) return
-        collectStyleValue(constant.defaultValue, owner, out, visiting)
+        collectStyleValue(constant.defaultValue, owner, walk, visiting)
     }
 
-    private fun collectStyleValue(value: PsiElement?, owner: PhpClass, out: MutableMap<String, PsiElement>, visiting: MutableSet<String>) {
+    private fun collectStyleValue(value: PsiElement?, owner: PhpClass, walk: StyleWalk, visiting: MutableSet<String>) {
+        val out = walk.out
         when (value) {
-            is ClassConstantReference -> followConstant(value, owner, out, visiting)
+            is ClassConstantReference -> followConstant(value, owner, walk, visiting)
             is ArrayCreationExpression -> for (child in value.children) {
                 if (child is ArrayHashElement) {
-                    val key = child.key as? StringLiteralExpression ?: continue
+                    val key = child.key as? StringLiteralExpression
+                    if (key == null) {
+                        walk.complete = false
+                        continue
+                    }
+                    if (!plain(key)) walk.complete = false
                     out.remove(key.contents)
                     out[key.contents] = key
                 } else if (child is PhpPsiElement && isSpread(child)) {
                     val ref = child as? ClassConstantReference
                         ?: PsiTreeUtil.findChildOfType(child, ClassConstantReference::class.java)
-                        ?: continue
-                    followConstant(ref, owner, out, visiting)
+                    if (ref == null) {
+                        walk.complete = false
+                        continue
+                    }
+                    followConstant(ref, owner, walk, visiting)
                 }
             }
+            else -> walk.complete = false
         }
     }
 
@@ -157,11 +181,11 @@ object RkPhp {
         return previous?.text == "..."
     }
 
-    private fun followConstant(ref: ClassConstantReference, owner: PhpClass, out: MutableMap<String, PsiElement>, visiting: MutableSet<String>) {
-        val cls = classOf(ref.classReference, owner) ?: return
-        val name = ref.name ?: return
-        val constant = constants(cls).firstOrNull { it.name == name } ?: return
-        collectStyles(constant, out, visiting)
+    private fun followConstant(ref: ClassConstantReference, owner: PhpClass, walk: StyleWalk, visiting: MutableSet<String>) {
+        val cls = classOf(ref.classReference, owner) ?: return run { walk.complete = false }
+        val name = ref.name ?: return run { walk.complete = false }
+        val constant = constants(cls).firstOrNull { it.name == name } ?: return run { walk.complete = false }
+        collectStyles(constant, walk, visiting)
     }
 
     // ---- types and classes named in PHP -------------------------------------------------------------------
@@ -234,6 +258,9 @@ object RkPhp {
 
     /** The app's child components (`SlintCompiler`: concrete Components that aren't Screens or Windows), by short name. */
     fun childComponents(rk: RkProject, project: Project): Map<String, PhpClass> = appClasses(rk, project)?.children.orEmpty()
+
+    /** Child component short names that more than one class has (RageKit rejects the build; which one is meant is unknown). */
+    fun ambiguousChildNames(rk: RkProject, project: Project): Set<String> = appClasses(rk, project)?.ambiguousChildren.orEmpty()
 
     /**
      * Whether [element]'s file is one of [rk]'s PHP sources: it is, or is under, a `sources:` entry. RageKit resolves
@@ -428,6 +455,8 @@ object RkPhp {
         /** Concrete Component subclasses with their kind. */
         val components: List<TemplateOwner>,
         val children: Map<String, PhpClass>,
+        /** Short names several child components share. */
+        val ambiguousChildren: Set<String>,
         val componentSpecs: Map<String, ElementSpec>,
         val rootStores: List<PhpClass>,
         val apps: List<PhpClass>,
@@ -465,7 +494,10 @@ object RkPhp {
         val components = subclasses(COMPONENT, rk, project).map { TemplateOwner(it, kindOf(it)) }
         val children = LinkedHashMap<String, PhpClass>()
         // Short names must be unique (SlintCompiler rejects duplicates); the first by FQN stands in meanwhile.
-        for (owner in components) if (owner.kind == OwnerKind.COMPONENT) children.putIfAbsent(owner.phpClass.name, owner.phpClass)
+        val ambiguous = HashSet<String>()
+        for (owner in components) if (owner.kind == OwnerKind.COMPONENT) {
+            if (children.putIfAbsent(owner.phpClass.name, owner.phpClass) != null) ambiguous += owner.phpClass.name
+        }
         val specs = children.mapValues { (short, cls) ->
             ElementSpec(
                 name = short,
@@ -494,7 +526,7 @@ object RkPhp {
             owners[file] = candidates.singleOrNull()
         }
         return AppClasses(
-            components, children, specs,
+            components, children, ambiguous, specs,
             rootStores = subclasses(ROOT_STORE, rk, project),
             apps = subclasses(APP, rk, project),
             owners = owners,

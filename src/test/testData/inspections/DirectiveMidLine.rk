@@ -1,0 +1,6 @@
+<VStack>
+    <Text>Look <weak_warning descr="@if here is plain text: directives must start a line">@if</weak_warning> you can</Text>
+    @if (true)
+        <Text>fine</Text>
+    @endif
+</VStack>

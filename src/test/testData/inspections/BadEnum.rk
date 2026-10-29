@@ -1,0 +1,6 @@
+<VStack>
+    <ScrollView anchor="<error descr="anchor=\"middle\" must be one of: top, bottom">middle</error>" />
+    <ScrollView anchor="{{ $name }}" />
+    <Button text="x" variant="<error descr="variant=\"loud\" must be one of: default, secondary, outline, ghost, destructive">loud</error>" />
+    <Button text="y" variant="ghost" />
+</VStack>

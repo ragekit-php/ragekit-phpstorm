@@ -1,0 +1,6 @@
+<VStack>
+    <<error descr="<Content /> is only allowed in a Window's template">Content</error> />
+    <<error descr="<WindowDrag> is only allowed in a Window's template">WindowDrag</error>>
+        <Label text="x" />
+    </WindowDrag>
+</VStack>

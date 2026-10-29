@@ -35,5 +35,20 @@
                                 implementationClass="dev.ragekit.phpstorm.completion.RkCompletionContributor"/>
         <typedHandler implementation="dev.ragekit.phpstorm.completion.RkTypedHandler"/>
         <referencesSearch implementation="dev.ragekit.phpstorm.resolve.RkReferencesSearch"/>
+        <localInspection language="Rk" groupName="RageKit" shortName="RkElement" displayName="Unknown or misplaced element"
+                         enabledByDefault="true" level="ERROR"
+                         implementationClass="dev.ragekit.phpstorm.inspections.RkElementInspection"/>
+        <localInspection language="Rk" groupName="RageKit" shortName="RkAttribute" displayName="Unknown attribute or enum value"
+                         enabledByDefault="true" level="ERROR"
+                         implementationClass="dev.ragekit.phpstorm.inspections.RkAttributeInspection"/>
+        <localInspection language="Rk" groupName="RageKit" shortName="RkReference" displayName="Unresolved template reference"
+                         enabledByDefault="true" level="ERROR"
+                         implementationClass="dev.ragekit.phpstorm.inspections.RkReferenceInspection"/>
+        <localInspection language="Rk" groupName="RageKit" shortName="RkTextAndDirective" displayName="Text content and misplaced directives"
+                         enabledByDefault="true" level="ERROR"
+                         implementationClass="dev.ragekit.phpstorm.inspections.RkTextAndDirectiveInspection"/>
+        <localInspection language="PHP" groupName="RageKit" shortName="RkTemplatePath" displayName="Missing template file"
+                         enabledByDefault="true" level="ERROR"
+                         implementationClass="dev.ragekit.phpstorm.inspections.RkTemplatePathInspection"/>
     </extensions>
 </idea-plugin>
