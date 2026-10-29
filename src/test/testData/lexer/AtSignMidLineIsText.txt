@@ -1,0 +1,7 @@
+TAG_OPEN ('<')
+TAG_NAME ('Text')
+TAG_CLOSE ('>')
+TEXT ('mail me @if you like')
+END_TAG_OPEN ('</')
+TAG_NAME ('Text')
+TAG_CLOSE ('>')

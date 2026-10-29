@@ -1,0 +1,7 @@
+TAG_OPEN ('<')
+TAG_NAME ('Text')
+TAG_CLOSE ('>')
+TEXT ('Score < 10 & Rock')
+END_TAG_OPEN ('</')
+TAG_NAME ('Text')
+TAG_CLOSE ('>')

@@ -1,0 +1,1 @@
+<Button text="x" onClick="pick($a < 3 && $ok)" />
