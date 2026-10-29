@@ -158,6 +158,42 @@ class OwnerResolverTest : BasePlatformTestCase() {
         assertNotNull(ElementCatalogs.forFile(psi("b/templates/HomeScreen.rk")).elements["Gadget"])
     }
 
+    fun testSourcesOutsideTheAppFolderCount() {
+        val yml = "name: app\nsources:\n  - src\n  - ../shared\n"
+        RkFixtures.app(myFixture, projectYml = yml, files = mapOf(
+            "src/HomeScreen.php" to php("App", "final class HomeScreen extends \\RageKit\\Screen\n{\n}"),
+            "templates/HomeScreen.rk" to "<VStack/>",
+            "templates/SharedCard.rk" to "<VStack/>",
+            "templates/Pill.rk" to "<Label/>",
+        ))
+        RkFixtures.file(myFixture, "shared/SharedCard.php", php("Shared",
+            "final class SharedCard extends \\RageKit\\Component\n{\n    public string \$title = '';\n\n    public static function template(): string\n    {\n        return 'templates/SharedCard.rk';\n    }\n}"))
+        RkFixtures.file(myFixture, "shared/Pill.php", php("Shared", "final class Pill extends \\RageKit\\Component\n{\n}"))
+        val app = rk("app/project.yml")
+        assertTrue(RkPhp.isInProject(psi("shared/SharedCard.php"), app))
+
+        assertEquals(setOf("SharedCard", "Pill"), RkPhp.childComponents(app, project).keys)
+        val card = ElementCatalogs.forFile(psi("app/templates/HomeScreen.rk")).elements["SharedCard"]!!
+        assertEquals(ElementSource.COMPONENT, card.source)
+        assertEquals(setOf("title"), card.props.keys)
+
+        val sharedCard = cls("shared/SharedCard.php", "\\Shared\\SharedCard")
+        assertEquals(sharedCard, OwnerResolver.ownerOf(psi("app/templates/SharedCard.rk"))!!.phpClass)
+        assertEquals(psi("app/templates/SharedCard.rk"), OwnerResolver.templateOf(sharedCard))
+        assertEquals("by convention, under ../shared", "\\Shared\\Pill", OwnerResolver.ownerOf(psi("app/templates/Pill.rk"))!!.phpClass.fqn)
+
+        // The template() path resolves from the app that lists the shared folder.
+        myFixture.configureFromTempProjectFile("shared/SharedCard.php")
+        val offset = myFixture.file.text.indexOf("SharedCard.rk") + 2
+        assertEquals(psi("app/templates/SharedCard.rk"), myFixture.file.findReferenceAt(offset)!!.resolve())
+
+        // A nested app's files stay out of the outer app even though they're under its `src`.
+        RkFixtures.file(myFixture, "app/src/inner/project.yml", "name: inner\nsources:\n  - lib\n")
+        RkFixtures.file(myFixture, "app/src/inner/lib/Inner.php", php("Inner", "final class Inner extends \\RageKit\\Component\n{\n}"))
+        assertFalse(RkPhp.isInProject(psi("app/src/inner/lib/Inner.php"), app))
+        assertFalse("Inner" in RkPhp.childComponents(app, project))
+    }
+
     fun testChildComponentsFollowPhpChanges() {
         RkFixtures.app(myFixture, files = mapOf("templates/Home.rk" to "<VStack/>"))
         val rkProject = rk("app/project.yml")

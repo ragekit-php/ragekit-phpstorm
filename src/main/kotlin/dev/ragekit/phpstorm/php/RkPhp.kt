@@ -10,6 +10,8 @@ import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiFileSystemItem
 import com.intellij.psi.PsiManager
 import com.intellij.psi.PsiWhiteSpace
+import com.intellij.psi.search.FilenameIndex
+import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.util.CachedValue
 import com.intellij.psi.util.CachedValueProvider
 import com.intellij.psi.util.CachedValuesManager
@@ -226,11 +228,16 @@ object RkPhp {
     /** The app's child components (`SlintCompiler`: concrete Components that aren't Screens or Windows), by short name. */
     fun childComponents(rk: RkProject, project: Project): Map<String, PhpClass> = appClasses(rk, project)?.children.orEmpty()
 
-    /** Whether [element]'s file is one of [rk]'s PHP sources: in a `sources:` entry, with [rk]'s project.yml the nearest one. */
-    fun isInProject(element: PsiElement, rk: RkProject): Boolean {
-        val vf = virtualFile(element) ?: return false
-        if (!VfsUtilCore.isAncestor(rk.root, vf, true)) return false
-        if (rk.sources.none { it == vf || VfsUtilCore.isAncestor(it, vf, true) }) return false
+    /**
+     * Whether [element]'s file is one of [rk]'s PHP sources: it is, or is under, a `sources:` entry. RageKit resolves
+     * sources against the app folder, so `../shared` counts; for a source inside the app folder the file's nearest
+     * project.yml must also be [rk]'s, which keeps a nested app's files out.
+     */
+    fun isInProject(element: PsiElement, rk: RkProject): Boolean = virtualFile(element)?.let { isInProject(it, rk) } ?: false
+
+    private fun isInProject(vf: VirtualFile, rk: RkProject): Boolean {
+        val source = rk.sources.firstOrNull { it == vf || VfsUtilCore.isAncestor(it, vf, true) } ?: return false
+        if (!VfsUtilCore.isAncestor(rk.root, source, false)) return true
         return RkProjects.projectYml(vf)?.parent == rk.root
     }
 
@@ -360,7 +367,32 @@ object RkPhp {
         return out
     }
 
-    internal fun rkOf(element: PsiElement): RkProject? = virtualFile(element)?.let { RkProjects.forFile(element.project, it) }
+    private val RK_OF_KEY = Key.create<CachedValue<RkProject?>>("dev.ragekit.phpstorm.phpFileApp")
+
+    /**
+     * The app a PHP element belongs to: the nearest project.yml's app when the file is one of its sources; else the
+     * one app whose `sources:` list it from outside (`../shared`); else (several or none) the nearest app, if any.
+     */
+    internal fun rkOf(element: PsiElement): RkProject? {
+        val file = (element as? PsiFile ?: element.containingFile)?.originalFile
+        if (file == null || file.virtualFile == null) return virtualFile(element)?.let { RkProjects.forFile(element.project, it) }
+        // Only `file` may be used in the provider: it is kept with the cached value after the first call.
+        return CachedValuesManager.getCachedValue(file, RK_OF_KEY) {
+            CachedValueProvider.Result.create(
+                file.virtualFile?.let { appListing(file.project, it) },
+                PsiModificationTracker.MODIFICATION_COUNT, VirtualFileManager.VFS_STRUCTURE_MODIFICATIONS,
+            )
+        }
+    }
+
+    private fun appListing(project: Project, vf: VirtualFile): RkProject? {
+        val nearest = RkProjects.forFile(project, vf)
+        if (nearest != null && isInProject(vf, nearest)) return nearest
+        val listing = FilenameIndex.getVirtualFilesByName(RkProjects.PROJECT_YML, GlobalSearchScope.allScope(project))
+            .mapNotNull { RkProjects.forFile(project, it) }
+            .filter { it.root != nearest?.root && isInProject(vf, it) }
+        return listing.singleOrNull() ?: nearest
+    }
 
     private fun virtualFile(element: PsiElement): VirtualFile? =
         (element as? PsiFileSystemItem)?.virtualFile ?: element.containingFile?.originalFile?.virtualFile
