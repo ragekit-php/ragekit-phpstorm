@@ -211,6 +211,7 @@ class RkCompletionContributor : CompletionContributor() {
                     .withIcon(AllIcons.Nodes.Variable).withTypeText(target.itemClass?.name ?: "mixed")
                 is RkVarTarget.LoopIndex -> LookupElementBuilder.create(target.decl, name)
                     .withIcon(AllIcons.Nodes.Variable).withTypeText("int")
+                is RkVarTarget.EachItem -> LookupElementBuilder.create(name).withIcon(AllIcons.Nodes.Variable).withTypeText("mixed")
                 RkVarTarget.Store -> special(name, RkScope.rk(position)?.let { RkPhp.rootStore(it, position.project)?.name } ?: "store")
                 RkVarTarget.Assets -> special(name, "assets")
                 RkVarTarget.This -> special(name, owner?.phpClass?.name ?: "this")

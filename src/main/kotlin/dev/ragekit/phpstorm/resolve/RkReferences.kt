@@ -87,7 +87,7 @@ class RkVariableReference(element: RkVariableExpr, range: TextRange) : RkReferen
     private fun target(): RkVarTarget? {
         val v = variable
         if (!v.variableElement.text.startsWith("$")) {
-            return RkScope.resolveVariable(v.name, v)?.takeIf { it is RkVarTarget.LoopItem || it is RkVarTarget.LoopIndex }
+            return RkScope.resolveVariable(v.name, v)?.takeIf { it is RkVarTarget.LoopItem || it is RkVarTarget.LoopIndex || it is RkVarTarget.EachItem }
         }
         return RkScope.resolveVariable(v.name, v)
     }
@@ -96,6 +96,7 @@ class RkVariableReference(element: RkVariableExpr, range: TextRange) : RkReferen
         is RkVarTarget.OwnerProperty -> listOf(t.field)
         is RkVarTarget.LoopItem -> listOf(t.decl)
         is RkVarTarget.LoopIndex -> listOf(t.decl)
+        is RkVarTarget.EachItem -> listOf(t.attribute)
         RkVarTarget.This -> listOfNotNull(RkScope.owner(element)?.phpClass)
         RkVarTarget.Context -> listOfNotNull(RkScope.owner(element)?.phpClass?.let { RkPhp.contextInterface(it) })
         else -> emptyList()
@@ -103,7 +104,7 @@ class RkVariableReference(element: RkVariableExpr, range: TextRange) : RkReferen
 
     /** `$this` / `$context` keep their names when the class they point at is renamed. */
     override fun renamedText(newName: String): String? = when (target()) {
-        RkVarTarget.This, RkVarTarget.Context -> null
+        RkVarTarget.This, RkVarTarget.Context, is RkVarTarget.EachItem -> null
         else -> newName.removePrefix("$")
     }
 }

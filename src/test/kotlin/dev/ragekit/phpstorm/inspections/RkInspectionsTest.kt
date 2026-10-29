@@ -213,6 +213,15 @@ class RkInspectionsTest : BasePlatformTestCase() {
             <VStack>
                 <Label text="Hello {name}" />
                 <Label each="x in items" text="{x}" />
+                <Label each="x in items" text="{{ ${'$'}x }}" />
+                <VStack each="row in items">
+                    <Label text="{{ ${'$'}row }}" />
+                    <Button text="pick" onClick="pick(${'$'}row)" />
+                    <Button text="legacy" onClick="pick(row)" />
+                    @if (${'$'}row === 'a')
+                        <Label text="a" />
+                    @endif
+                </VStack>
                 <Label when="!ok" text="hidden" />
                 @foreach (${'$'}items as ${'$'}item)
                     <Button text="{{ ${'$'}item }}" onClick="pick(item)" />
@@ -221,6 +230,10 @@ class RkInspectionsTest : BasePlatformTestCase() {
             </VStack>
         """.trimIndent() + "\n")
         assertEmpty(rageKitProblems().map { it.description })
+
+        // The each= item is only in scope for its element and children.
+        open("app/templates/List.rk", "<VStack>\n    <Label each=\"x in items\" text=\"a\" />\n    <Label text=\"{{ ${'$'}x }}\" />\n</VStack>\n")
+        assertEquals(listOf("'x' is not a property, method or constant of ListScreen"), rageKitProblems().map { it.description })
     }
 
     /** Two child components named Gadget (RageKit rejects the build): which one is meant is unknown, so no attribute errors. */
