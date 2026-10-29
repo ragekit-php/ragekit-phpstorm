@@ -3,8 +3,10 @@ package dev.ragekit.phpstorm.lang.psi
 import com.intellij.extapi.psi.ASTWrapperPsiElement
 import com.intellij.lang.ASTNode
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiReference
 import com.intellij.psi.tree.IElementType
 import dev.ragekit.phpstorm.lang.lexer.RkTokenTypes
+import dev.ragekit.phpstorm.resolve.RkReferences
 
 /** A Rageblade expression (RageKit's `Cli/Rageblade/Parser.php` nodes). */
 sealed interface RkExpr : PsiElement
@@ -41,6 +43,10 @@ class RkArgumentList(node: ASTNode) : ASTWrapperPsiElement(node) {
 
 /** `$name` (or, in a `method(item)` handler, a bare item name). */
 class RkVariableExpr(node: ASTNode) : ASTWrapperPsiElement(node), RkExpr {
+    override fun getReferences(): Array<PsiReference> = RkReferences.of(this)
+
+    override fun getReference(): PsiReference? = references.firstOrNull()
+
     val variableElement: PsiElement get() = firstChild
 
     /** Without the `$`. */
@@ -49,6 +55,10 @@ class RkVariableExpr(node: ASTNode) : ASTWrapperPsiElement(node), RkExpr {
 
 /** `$item->x`, `$item->x()`, `$this->m()`, `$context->m()`. */
 class RkMemberExpr(node: ASTNode) : ASTWrapperPsiElement(node), RkExpr {
+    override fun getReferences(): Array<PsiReference> = RkReferences.of(this)
+
+    override fun getReference(): PsiReference? = references.firstOrNull()
+
     val qualifier: RkVariableExpr get() = findNotNullChildByClass(RkVariableExpr::class.java)
 
     val memberElement: PsiElement? get() = findChildByType(RkTokenTypes.IDENT)
@@ -65,6 +75,10 @@ class RkMemberExpr(node: ASTNode) : ASTWrapperPsiElement(node), RkExpr {
 
 /** `$store->session->userName`, `$store->session->signIn($name)`. */
 class RkStoreExpr(node: ASTNode) : ASTWrapperPsiElement(node), RkExpr {
+    override fun getReferences(): Array<PsiReference> = RkReferences.of(this)
+
+    override fun getReference(): PsiReference? = references.firstOrNull()
+
     val storeElement: PsiElement? get() = tokens(RkTokenTypes.IDENT).getOrNull(0)
 
     val storeName: String? get() = storeElement?.text
@@ -82,6 +96,10 @@ class RkStoreExpr(node: ASTNode) : ASTWrapperPsiElement(node), RkExpr {
 
 /** `$assets->images->logo`. */
 class RkAssetsExpr(node: ASTNode) : ASTWrapperPsiElement(node), RkExpr {
+    override fun getReferences(): Array<PsiReference> = RkReferences.of(this)
+
+    override fun getReference(): PsiReference? = references.firstOrNull()
+
     val groupElement: PsiElement? get() = tokens(RkTokenTypes.IDENT).getOrNull(0)
 
     val group: String? get() = groupElement?.text
@@ -96,6 +114,10 @@ class RkAssetsExpr(node: ASTNode) : ASTWrapperPsiElement(node), RkExpr {
  * older `context.refresh` form ([isContext]).
  */
 class RkCallExpr(node: ASTNode) : ASTWrapperPsiElement(node), RkExpr {
+    override fun getReferences(): Array<PsiReference> = RkReferences.of(this)
+
+    override fun getReference(): PsiReference? = references.firstOrNull()
+
     val nameElement: PsiElement get() = tokens(RkTokenTypes.IDENT).last()
 
     override fun getName(): String = nameElement.text
@@ -112,6 +134,10 @@ class RkCallExpr(node: ASTNode) : ASTWrapperPsiElement(node), RkExpr {
 
 /** `self::MAX`, `static::MAX`. */
 class RkConstExpr(node: ASTNode) : ASTWrapperPsiElement(node), RkExpr {
+    override fun getReferences(): Array<PsiReference> = RkReferences.of(this)
+
+    override fun getReference(): PsiReference? = references.firstOrNull()
+
     /** `self` or `static`. */
     val keywordElement: PsiElement get() = firstChild
 
@@ -128,6 +154,10 @@ class RkConstExpr(node: ASTNode) : ASTWrapperPsiElement(node), RkExpr {
 
 /** `1`, `1.5`, `'text'`, `"text"`, `true`, `false` (and `null`, which RageKit rejects). */
 class RkLiteralExpr(node: ASTNode) : ASTWrapperPsiElement(node), RkExpr {
+    override fun getReferences(): Array<PsiReference> = RkReferences.of(this)
+
+    override fun getReference(): PsiReference? = references.firstOrNull()
+
     enum class Kind { INT, FLOAT, STRING, BOOL, NULL }
 
     val kind: Kind

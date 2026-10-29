@@ -186,21 +186,28 @@ object RkPhp {
      * What the app's App subclass registers in `assets()` (`['images' => Images::class]`), group → class.
      * Empty when it can't be read: no App, several Apps registering assets, or `assets()` isn't one literal array.
      */
-    fun assetGroups(rk: RkProject, project: Project): Map<String, PhpClass> {
+    fun assetGroups(rk: RkProject, project: Project): Map<String, PhpClass> =
+        assetEntries(rk, project).mapValues { it.value.second }
+
+    /** The `'images'` key literals of [assetGroups], group → literal (for navigation and rename). */
+    fun assetGroupKeys(rk: RkProject, project: Project): Map<String, StringLiteralExpression> =
+        assetEntries(rk, project).mapValues { it.value.first }
+
+    private fun assetEntries(rk: RkProject, project: Project): Map<String, Pair<StringLiteralExpression, PhpClass>> {
         val apps = appClasses(rk, project)?.apps.orEmpty()
         val registering = apps.map { assetsOf(it) }.filter { it == null || it.isNotEmpty() }
         return registering.singleOrNull() ?: emptyMap()
     }
 
     /** One App's assets() entries; null when assets() is overridden but not a single literal array. */
-    private fun assetsOf(app: PhpClass): Map<String, PhpClass>? {
+    private fun assetsOf(app: PhpClass): Map<String, Pair<StringLiteralExpression, PhpClass>>? {
         val method = lineage(app).classes.firstNotNullOfOrNull { c -> ownMethods(c).firstOrNull { it.name.equals("assets", true) } }
             ?: return emptyMap()
         val array = singleReturnValue(method) as? ArrayCreationExpression ?: return null
-        val out = LinkedHashMap<String, PhpClass>()
+        val out = LinkedHashMap<String, Pair<StringLiteralExpression, PhpClass>>()
         for (entry in array.hashElements) {
-            val group = (entry.key as? StringLiteralExpression)?.contents ?: continue
-            out[group] = classNamedBy(entry.value, method.containingClass ?: app) ?: continue
+            val key = entry.key as? StringLiteralExpression ?: continue
+            out[key.contents] = key to (classNamedBy(entry.value, method.containingClass ?: app) ?: continue)
         }
         return out
     }

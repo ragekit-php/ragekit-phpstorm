@@ -12,13 +12,19 @@ class RkForeachBlock(node: ASTNode) : ASTWrapperPsiElement(node) {
 
     val source: RkExpr? get() = findChildByClass(RkExpr::class.java)
 
-    private val declarations: List<RkVariableDecl> get() = findChildrenByClass(RkVariableDecl::class.java).toList()
+    /** The `=>` of `$i => $item`, if typed. */
+    private val arrow: PsiElement? get() = childToken(this, RkTokenTypes.FAT_ARROW)
 
-    /** `$item` in both forms. */
-    val itemVariable: RkVariableDecl? get() = declarations.lastOrNull()
+    private fun declarations(afterArrow: Boolean): List<RkVariableDecl> {
+        val arrowOffset = arrow?.textRange?.startOffset ?: return if (afterArrow) findChildrenByClass(RkVariableDecl::class.java).toList() else emptyList()
+        return findChildrenByClass(RkVariableDecl::class.java).filter { (it.textRange.startOffset > arrowOffset) == afterArrow }
+    }
 
-    /** `$i` in `$items as $i => $item`. */
-    val indexVariable: RkVariableDecl? get() = declarations.takeIf { it.size >= 2 }?.first()
+    /** `$item` in both forms: the variable after `=>`, or the only one without `=>` (null while `$i =>` is half-typed). */
+    val itemVariable: RkVariableDecl? get() = declarations(afterArrow = true).firstOrNull()
+
+    /** `$i` in `$items as $i => $item` (the variable before `=>`). */
+    val indexVariable: RkVariableDecl? get() = declarations(afterArrow = false).firstOrNull()
 
     /** The `@endforeach` token (possibly inside an error element), if the block is closed. */
     val endDirective: PsiElement?

@@ -3,11 +3,17 @@ package dev.ragekit.phpstorm.lang.psi
 import com.intellij.extapi.psi.ASTWrapperPsiElement
 import com.intellij.lang.ASTNode
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiReference
 import com.intellij.psi.util.PsiTreeUtil
 import dev.ragekit.phpstorm.lang.lexer.RkTokenTypes
+import dev.ragekit.phpstorm.resolve.RkReferences
 
 /** `<Name attr="…">…</Name>` or `<Name … />`. */
 class RkTag(node: ASTNode) : ASTWrapperPsiElement(node) {
+    override fun getReferences(): Array<PsiReference> = RkReferences.of(this)
+
+    override fun getReference(): PsiReference? = references.firstOrNull()
+
     /** The start tag's `TAG_NAME` token. */
     val nameElement: PsiElement? get() = findChildByType(RkTokenTypes.TAG_NAME)
 
