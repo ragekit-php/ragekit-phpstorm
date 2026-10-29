@@ -118,13 +118,37 @@ class RkCompletionTest : BasePlatformTestCase() {
         RkFixtures.repoLayout(myFixture, demos = listOf("kitchen-sink"))
         val path = "demo/kitchen-sink/templates/Screens/Layout.rk"
         val items = complete(path, "<VStack>\n    <View style=\"<caret>\">\n    </View>\n</VStack>\n")
-        val keys = listOf("showcase", "card", "tags", "list", "rowSelected")
-        val php = String(myFixture.tempDirFixture.getFile("demo/kitchen-sink/src/Screens/LayoutScreen.php")!!.contentsToByteArray())
-        for (key in keys.filter { php.contains("'$it'") }) assertTrue("'$key' not in $items", key in items)
-        assertTrue(items.isNotEmpty())
+        val owner = dev.ragekit.phpstorm.resolve.RkScope.owner(myFixture.file)!!
+        val keys = dev.ragekit.phpstorm.php.RkPhp.styles(owner.phpClass).keys
+        assertEquals(setOf("showcase", "card", "tags", "corner", "list", "row", "rowSelected"), keys)
+        assertEquals(keys, items.toSet())
 
         // The second word of a style list.
         assertContainsAll(complete(path, "<VStack>\n    <View style=\"card <caret>\">\n    </View>\n</VStack>\n"), "card")
+    }
+
+    fun testStyleDirectiveKeys() {
+        RkFixtures.repoLayout(myFixture, demos = listOf("kitchen-sink"))
+        val path = "demo/kitchen-sink/templates/Screens/Layout.rk"
+        val expected = setOf("showcase", "card", "tags", "corner", "list", "row", "rowSelected")
+
+        // Key before =>.
+        assertEquals(expected, complete(path, "<VStack>\n    <View @style(['<caret>' => true])>\n    </View>\n</VStack>\n").toSet())
+        // Keyless entry, after another one.
+        assertEquals(setOf("row", "rowSelected"),
+            complete(path, "<VStack>\n    <View @style(['list', 'ro<caret>'])>\n    </View>\n</VStack>\n").toSet())
+        // A value after => is not a style name.
+        val value = complete(path, "<VStack>\n    <View @style(['row' => '<caret>'])>\n    </View>\n</VStack>\n")
+        assertTrue("style names offered as a value: $value", value.none { it in expected })
+
+        // Only the name goes inside the quotes.
+        open(path, "<VStack>\n    <View @style(['corn<caret>' => true])>\n    </View>\n</VStack>\n")
+        myFixture.completeBasic()
+        myFixture.lookupElements?.firstOrNull { it.lookupString == "corner" }?.let {
+            myFixture.lookup.currentItem = it
+            myFixture.finishLookup(Lookup.NORMAL_SELECT_CHAR)
+        }
+        assertTrue(myFixture.editor.document.text, myFixture.editor.document.text.contains("@style(['corner' => true])"))
     }
 
     fun testHandlerMethods() {

@@ -27,7 +27,11 @@ import com.jetbrains.php.lang.psi.resolve.types.PhpType
 import dev.ragekit.phpstorm.lang.RkIcons
 import dev.ragekit.phpstorm.lang.RkLanguage
 import dev.ragekit.phpstorm.lang.lexer.RkTokenTypes
+import dev.ragekit.phpstorm.lang.psi.RkArrayExpr
+import dev.ragekit.phpstorm.lang.psi.RkArrayItem
 import dev.ragekit.phpstorm.lang.psi.RkAttribute
+import dev.ragekit.phpstorm.lang.psi.RkLiteralExpr
+import dev.ragekit.phpstorm.lang.psi.RkStyleDirective
 import dev.ragekit.phpstorm.lang.psi.RkTag
 import dev.ragekit.phpstorm.model.ElementCatalog
 import dev.ragekit.phpstorm.model.ElementCatalogs
@@ -53,6 +57,7 @@ class RkCompletionContributor : CompletionContributor() {
         extend(CompletionType.BASIC, token(RkTokenTypes.VARIABLE), provider(::variables))
         extend(CompletionType.BASIC, token(RkTokenTypes.IDENT), provider(::identifiers))
         extend(CompletionType.BASIC, token(RkTokenTypes.TEXT), provider(::directives))
+        extend(CompletionType.BASIC, token(RkTokenTypes.STRING), provider(::styleDirectiveKeys))
     }
 
     override fun beforeCompletion(context: CompletionInitializationContext) {
@@ -152,12 +157,7 @@ class RkCompletionContributor : CompletionContributor() {
         val name = attribute.name
         val out = result.withPrefixMatcher(typedBefore(parameters) { !it.isWhitespace() && it != '"' && it != '\'' && it != '}' })
         when {
-            name == "style" -> {
-                val owner = RkScope.owner(position) ?: return
-                for ((key, literal) in RkPhp.styles(owner.phpClass)) {
-                    out.addElement(LookupElementBuilder.create(literal, key).withIcon(AllIcons.Nodes.Constant).withTypeText("style"))
-                }
-            }
+            name == "style" -> addStyleNames(position, out)
             name.startsWith("xmlns:") -> {
                 for (kit in ElementCatalogs.forFile(parameters.originalFile).kitsByName.keys) {
                     out.addElement(LookupElementBuilder.create(kit).withTypeText("kit"))
@@ -169,6 +169,29 @@ class RkCompletionContributor : CompletionContributor() {
                 for (value in prop.enumValues) out.addElement(LookupElementBuilder.create(value).withTypeText(prop.name))
             }
         }
+        out.stopHere()
+    }
+
+    /** The owner's `STYLES` keys. */
+    private fun addStyleNames(position: PsiElement, out: CompletionResultSet) {
+        val owner = RkScope.owner(position) ?: return
+        for ((key, literal) in RkPhp.styles(owner.phpClass)) {
+            out.addElement(LookupElementBuilder.create(literal, key).withIcon(AllIcons.Nodes.Constant).withTypeText("style"))
+        }
+    }
+
+    /** A style name in `@style([...])`: a keyless entry `'row'` or the key of `'row' => …` (not a value). */
+    private fun styleDirectiveKeys(parameters: CompletionParameters, result: CompletionResultSet) {
+        val position = parameters.position
+        val literal = position.parent as? RkLiteralExpr ?: return
+        val item = literal.parent as? RkArrayItem ?: return
+        val array = item.parent as? RkArrayExpr ?: return
+        val directive = PsiTreeUtil.getParentOfType(array, RkStyleDirective::class.java) ?: return
+        if (directive.array != array) return
+        val isName = if (item.key != null) item.key == literal else item.value == literal
+        if (!isName) return
+        val out = result.withPrefixMatcher(typedBefore(parameters) { it != '\'' && it != '"' && !it.isWhitespace() })
+        addStyleNames(position, out)
         out.stopHere()
     }
 
