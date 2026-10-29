@@ -165,6 +165,47 @@ class RkProjectModelTest : BasePlatformTestCase() {
         assertFalse(catalog(file).checkElements)
     }
 
+    fun testUnknownVersionIsNotConfident() {
+        // An app with its own kit and no vendor/: no RageKit root, so no version.
+        RkFixtures.app(
+            myFixture, projectYml = "name: app\nragekit:\n  kit: mykit\n", rageKit = false,
+            files = mapOf("kits/mykit/kit.yml" to "name: mykit\nentry: k.slint\nelements:\n  Label:\n    component: L\n    props:\n      text: string\n"),
+        )
+        val file = rk("app/templates/A.rk")
+        assertNull(RageKitVersion.installed(RkProjects.forFile(project, file.virtualFile)!!))
+        val c = catalog(file)
+        assertTrue("mykit" in c.kitsByName)
+        assertFalse(c.checkElements)
+
+        // The repo layout without a CHANGELOG: version unknown too.
+        RkFixtures.repoLayout(myFixture, demos = listOf("navigator"), changelogVersion = null, base = "repo")
+        assertFalse(catalog(rk("repo/demo/navigator/templates/X.rk")).checkElements)
+    }
+
+    fun testDropdownMenuVariantEnumComesFromKit() {
+        RkFixtures.app(
+            myFixture, projectYml = "name: app\nragekit:\n  kit: odd\n", rageKitVersion = "0.8.1",
+            files = mapOf(
+                "kits/odd/kit.yml" to "name: odd\nentry: k.slint\nelements:\n  DropdownMenu:\n    component: D\n" +
+                    "    props:\n      text: string\n      variant: { type: string, enum: [plain, loud] }\n" +
+                    "    events:\n      onSelect: { callback: selected, value: int }\n",
+            ),
+        )
+        val dropdown = catalog(rk("app/templates/A.rk")).elements["DropdownMenu"]!!
+        assertEquals(ElementSource.BUILTIN, dropdown.source)
+        assertEquals(listOf("plain", "loud"), dropdown.props["variant"]!!.enumValues)
+
+        // A kit without its own DropdownMenu gets Material's (CompileContext::coreSpec falls back to Material).
+        RkFixtures.repoLayout(myFixture, demos = emptyList(), base = "repo")
+        RkFixtures.file(myFixture, "repo/demo/tiny/project.yml", "name: tiny\nragekit:\n  kit: tiny\n")
+        RkFixtures.file(myFixture, "repo/demo/tiny/kits/tiny/kit.yml", "name: tiny\nentry: t.slint\nelements: {}\n")
+        assertEquals(
+            listOf("default", "secondary", "outline", "ghost", "destructive"),
+            catalog(rk("repo/demo/tiny/templates/T.rk")).elements["DropdownMenu"]!!.props["variant"]!!.enumValues,
+        )
+        assertEquals(listOf("default", "destructive"), Builtins.elements["MenuItem"]!!.props["variant"]!!.enumValues)
+    }
+
     fun testVersionComparison() {
         assertTrue(RageKitVersion.isNewerThan("0.9.0", "0.8.1"))
         assertTrue(RageKitVersion.isNewerThan("0.8.10", "0.8.9"))

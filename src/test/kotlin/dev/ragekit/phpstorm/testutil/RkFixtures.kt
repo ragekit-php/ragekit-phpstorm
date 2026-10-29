@@ -31,13 +31,14 @@ object RkFixtures {
 
     /**
      * The RageKit-repo layout at [base] (`""` = fixture root). Returns the RageKit root.
-     * [changelogVersion] writes a `CHANGELOG.md` whose first release heading is that version.
+     * [changelogVersion] writes a `CHANGELOG.md` whose first release heading is that version (as the real repo has;
+     * defaults to the version builtins.json targets, so checks are confident); null leaves the version unknown.
      */
     fun repoLayout(
         fixture: CodeInsightTestFixture,
         demos: Collection<String> = ALL_DEMOS,
         kits: Collection<String> = BUNDLED_KITS,
-        changelogVersion: String? = null,
+        changelogVersion: String? = "0.8.1",
         base: String = "",
     ): VirtualFile {
         val prefix = if (base.isEmpty()) "" else "$base/"

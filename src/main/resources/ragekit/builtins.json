@@ -16,7 +16,7 @@
   "Tab":         {"attributes": ["title"], "children": true},
   "Accordion":   {"attributes": ["open","grow","when","each"], "children": true},
   "Section":     {"attributes": ["title"], "children": true},
-  "DropdownMenu":{"attributes": ["text","variant","grow","when","each"], "enums": {"variant": ["default","secondary","outline","ghost","destructive"]}, "styled": true, "children": true},
+  "DropdownMenu":{"attributes": ["text","variant","grow","when","each"], "styled": true, "children": true},
   "ContextMenu": {"children": true},
   "MenuItem":    {"attributes": ["text","variant"], "events": ["onClick"], "enums": {"variant": ["default","destructive"]}},
   "Content":        {"windowOnly": true},

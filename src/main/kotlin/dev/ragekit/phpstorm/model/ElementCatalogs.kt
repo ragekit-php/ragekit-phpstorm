@@ -30,7 +30,7 @@ object ElementCatalogs {
             val elements = LinkedHashMap(kits.kitElements)
             // ElementDispatcher: built-ins first, then child components, then kit elements.
             elements.putAll(componentProvider(original))
-            elements.putAll(Builtins.elements)
+            elements.putAll(kits.builtins)
             CachedValueProvider.Result.create(
                 ElementCatalog(elements, kits.kitsByName, kits.checkElements),
                 *kits.dependencies, PsiModificationTracker.MODIFICATION_COUNT,
@@ -41,6 +41,8 @@ object ElementCatalogs {
     /** Everything that doesn't depend on the app's PHP: kits, version, confidence. */
     private class KitPart(
         val kitElements: Map<String, ElementSpec>,
+        /** [Builtins.elements] with the kit-dependent parts filled in from [kitElements]. */
+        val builtins: Map<String, ElementSpec>,
         val kitsByName: Map<String, Map<String, ElementSpec>>,
         val checkElements: Boolean,
         val dependencies: Array<Any>,
@@ -62,7 +64,8 @@ object ElementCatalogs {
 
     private fun noProject(): KitPart {
         val material = KitLoader.bundledMaterial
-        return KitPart(core(material, material), mapOf(material.name to material.elements), false,
+        val core = core(material, material)
+        return KitPart(core, builtinsFor(core), mapOf(material.name to material.elements), false,
             arrayOf(VirtualFileManager.VFS_STRUCTURE_MODIFICATIONS))
     }
 
@@ -89,7 +92,23 @@ object ElementCatalogs {
         val byName = LinkedHashMap<String, Map<String, ElementSpec>>()
         kits.forEach { (name, kit) -> byName[name] = kit.elements }
         byName.putIfAbsent(material.name, material.elements)
-        return KitPart(core(main ?: material, material), byName, main != null && !tooNew, dependencies.toTypedArray())
+        val core = core(main ?: material, material)
+        // Unknown is not wrong: without an established version the builtins may not match what `ragekit build` does.
+        val confident = main != null && version != null && !tooNew
+        return KitPart(core, builtinsFor(core), byName, confident, dependencies.toTypedArray())
+    }
+
+    /**
+     * DropdownMenuCompiler checks `variant` against the core kit's DropdownMenu spec (active kit, else Material),
+     * so its enum comes from [core] rather than builtins.json.
+     */
+    private fun builtinsFor(core: Map<String, ElementSpec>): Map<String, ElementSpec> {
+        val builtins = LinkedHashMap(Builtins.elements)
+        val dropdown = builtins["DropdownMenu"] ?: return builtins
+        val variant = dropdown.props["variant"] ?: return builtins
+        val enum = core["DropdownMenu"]?.props?.get("variant")?.enumValues.orEmpty()
+        builtins["DropdownMenu"] = dropdown.copy(props = dropdown.props + ("variant" to variant.copy(enumValues = enum)))
+        return builtins
     }
 
     /** Unprefixed kit elements: the core ones of [main], then Material's for what [main] lacks (`CompileContext::coreSpec`). */
