@@ -18,5 +18,12 @@
                   extensions="rk"/>
         <lang.parserDefinition language="Rk"
                                implementationClass="dev.ragekit.phpstorm.lang.parser.RkParserDefinition"/>
+        <lang.syntaxHighlighterFactory language="Rk"
+                                       implementationClass="dev.ragekit.phpstorm.editor.RkSyntaxHighlighterFactory"/>
+        <colorSettingsPage implementation="dev.ragekit.phpstorm.editor.RkColorSettingsPage"/>
+        <lang.braceMatcher language="Rk" implementationClass="dev.ragekit.phpstorm.editor.RkBraceMatcher"/>
+        <lang.commenter language="Rk" implementationClass="dev.ragekit.phpstorm.editor.RkCommenter"/>
+        <lang.foldingBuilder language="Rk" implementationClass="dev.ragekit.phpstorm.editor.RkFoldingBuilder"/>
+        <highlightUsagesHandlerFactory implementation="dev.ragekit.phpstorm.editor.RkPairHighlighterFactory"/>
     </extensions>
 </idea-plugin>
