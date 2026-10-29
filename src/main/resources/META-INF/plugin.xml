@@ -1,0 +1,22 @@
+<idea-plugin>
+    <id>dev.ragekit.phpstorm</id>
+    <name>RageKit</name>
+    <vendor>hunwalk</vendor>
+    <description><![CDATA[
+        Support for RageKit <code>.rk</code> templates in PhpStorm: syntax highlighting,
+        completion, navigation and inspections.
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.jetbrains.php</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <fileType name="RageKit Template"
+                  implementationClass="dev.ragekit.phpstorm.lang.RkFileType"
+                  fieldName="INSTANCE"
+                  language="Rk"
+                  extensions="rk"/>
+        <lang.parserDefinition language="Rk"
+                               implementationClass="dev.ragekit.phpstorm.lang.parser.RkParserDefinition"/>
+    </extensions>
+</idea-plugin>
