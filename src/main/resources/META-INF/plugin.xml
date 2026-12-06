@@ -3,7 +3,7 @@
     <name>RageKit</name>
     <vendor>hunwalk</vendor>
     <description><![CDATA[
-        <p>Support for <a href="https://github.com/hunwalk/ragekit">RageKit</a> <code>.rk</code> templates
+        <p>Support for <a href="https://github.com/ragekit-php/ragekit">RageKit</a> <code>.rk</code> templates
         (Rageblade: XML elements, <code>{{ }}</code> expressions, <code>@if</code>/<code>@foreach</code>/<code>@style</code>)
         in PhpStorm.</p>
         <ul>
