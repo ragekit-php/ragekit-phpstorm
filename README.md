@@ -1,6 +1,6 @@
 # RageKit for PhpStorm
 
-Support for [RageKit](https://github.com/hunwalk/ragekit) `.rk` templates (Rageblade: XML elements,
+Support for [RageKit](https://github.com/ragekit-php/ragekit) `.rk` templates (Rageblade: XML elements,
 `{{ }}` expressions, `@if` / `@foreach` / `@style`) in PhpStorm. Version 0.1.0.
 
 ## What it does
@@ -42,6 +42,18 @@ Requires PhpStorm 2025.1 or newer (build 251+).
 ./gradlew buildPlugin     # zip in build/distributions/
 ./gradlew verifyPlugin    # Plugin Verifier against PhpStorm 2025.1.4.1 and 2025.2.x
 ```
+
+## RageKit data
+
+The plugin bundles what RageKit's compiler accepts, in `src/main/resources/ragekit/`: `builtins.json`
+(built-in elements, their attributes, the kit core list, the RageKit version it targets),
+`style-properties.txt` and `material-kit.yml` (a copy of RageKit's `kits/material/kit.yml`, used when no kit
+is found on disk).
+
+`RageKitDataDriftTest` compares these with a RageKit checkout: `$RAGEKIT_SRC`, else `../ragekit` next to
+this project (without one it does nothing). After a RageKit release, run `./gradlew test`; if it fails,
+its message names what changed. Update the files to match, then set `ragekitVersion` in `builtins.json` to
+the release.
 
 ## Known limits
 
