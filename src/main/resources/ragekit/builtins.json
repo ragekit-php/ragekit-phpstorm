@@ -1,4 +1,4 @@
-{ "ragekitVersion": "0.8.1",
+{ "ragekitVersion": "0.10.0",
   "kitCore": ["Label","Button","Entry","Checkbox","Slider","Select","Image","Progress","Card","Separator",
               "Switch","Textarea","RadioGroup","Toggle","Badge","Avatar","Alert","Skeleton","Spinner",
               "Sidebar","NavList","Breadcrumb","Pagination","Text","Dialog","DropdownMenu","ContextMenu"],

@@ -175,8 +175,26 @@ class RkInspectionsTest : BasePlatformTestCase() {
         assertEmpty(rageKitProblems().map { it.description })
     }
 
+    /** RageKit 0.10's new kit attributes are accepted, in both kits; a misspelt one still isn't. */
+    fun testRageKit010Attributes() {
+        for (kit in listOf("material", "shadcn")) {
+            RkFixtures.app(myFixture, dir = kit, projectYml = "name: $kit\nragekit:\n  kit: $kit\n", rageKitVersion = "v0.10.0")
+            open("$kit/templates/Home.rk", "<VStack>\n" +
+                "    <Label text=\"a\" selectable=\"true\" maxLines=\"2\" />\n" +
+                "    <Label text=\"b\" overflow=\"elide\" />\n" +
+                "    <Entry value=\"x\" placeholder=\"Name\" password=\"true\" readonly=\"true\" />\n" +
+                "    <Textarea value=\"x\" readonly=\"true\" />\n" +
+                "    <Text text=\"c\" selectable=\"true\" />\n" +
+                "    <Entry value=\"x\" placeholdr=\"Name\" />\n" +
+                "</VStack>\n")
+            val problems = rageKitProblems().map { it.description }
+            assertEquals(kit, 1, problems.size)
+            assertTrue(kit + ": " + problems, problems.single().startsWith("<Entry> has no attribute 'placeholdr'"))
+        }
+    }
+
     fun testNewerRageKitNoElementErrors() {
-        RkFixtures.app(myFixture, rageKitVersion = "v0.9.0")
+        RkFixtures.app(myFixture, rageKitVersion = "v0.11.0")
         open("app/templates/Home.rk", "<VStack>\n    <NewThing />\n    <VStack newAttr=\"1\" />\n</VStack>\n")
         assertEmpty(rageKitProblems().map { it.description })
     }

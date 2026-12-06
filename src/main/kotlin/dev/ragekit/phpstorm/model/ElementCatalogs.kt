@@ -89,7 +89,7 @@ object ElementCatalogs {
         val material = kits[RkProjects.DEFAULT_KIT] ?: KitLoader.bundledMaterial
         val main = kits[rk.kitName]
         val version = RageKitVersion.installed(rk)
-        val tooNew = version != null && RageKitVersion.isNewerThan(version, Builtins.ragekitVersion)
+        val tooNew = version != null && RageKitVersion.isNewerMinor(version, Builtins.ragekitVersion)
         val byName = LinkedHashMap<String, Map<String, ElementSpec>>()
         kits.forEach { (name, kit) -> byName[name] = kit.elements }
         byName.putIfAbsent(material.name, material.elements)

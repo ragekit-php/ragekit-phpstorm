@@ -12,9 +12,13 @@ window: ShadWindow
 elements:
   Label:
     component: ShadLabel
+    selectable-component: ShadSelectableLabel
     props:
       text: string
       size: { type: string, enum: [body, title, display] }
+      selectable: bool
+      overflow: { type: string, enum: [clip, elide], property: overflow-mode }
+      maxLines: { type: int, property: max-lines }
   Button:
     component: ShadButton
     props:
@@ -27,6 +31,9 @@ elements:
     focus: focus-request
     props:
       value: { type: string, property: text, twoWay: edited }
+      placeholder: string
+      password: bool
+      readonly: { type: bool, property: read-only }
     events:
       onSubmit: submitted
   Checkbox:
@@ -86,6 +93,7 @@ elements:
       placeholder: string
       rows: int
       maxRows: { type: int, property: max-rows }
+      readonly: { type: bool, property: read-only }
     events:
       onSubmit: { callback: submitted, enables: submit-on-return }
   RadioGroup:
@@ -158,6 +166,7 @@ elements:
       text: string
       variant: { type: string, enum: [h1, h2, h3, h4, p, lead, large, small, muted, code, blockquote] }
       markdown: bool
+      selectable: bool
     events:
       onLink: { callback: link-clicked, value: string }
   Dialog:

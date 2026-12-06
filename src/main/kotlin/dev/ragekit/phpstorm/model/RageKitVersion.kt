@@ -4,6 +4,7 @@ import com.intellij.openapi.vfs.VirtualFile
 
 object RageKitVersion {
     private val RELEASE_HEADING = Regex("""^## \[(\d+(?:\.\d+)*[^\]]*)]""", RegexOption.MULTILINE)
+    private val SUBHEADING = Regex("""^### +(.+)$""", RegexOption.MULTILINE)
     private val UNRELEASED_HEADING = Regex("""^## \[Unreleased]""", setOf(RegexOption.MULTILINE, RegexOption.IGNORE_CASE))
 
     /** Composer's record of installed packages, if the app has one. */
@@ -15,7 +16,8 @@ object RageKitVersion {
     /**
      * The RageKit version the app uses: `ragekit/ragekit` in vendor/composer/installed.json (leading "v" stripped),
      * else the first released `## [x.y.z]` heading of the RageKit repo's CHANGELOG.md; null when neither says. A repo
-     * whose `## [Unreleased]` section has entries is ahead of that release, so its version is unknown (null) too.
+     * whose `## [Unreleased]` section has entries other than `### Fixed` ones is ahead of that release, so its version
+     * is unknown (null) too; fixes alone are what a patch release holds, so the release's version still applies.
      */
     fun installed(rk: RkProject): String? {
         val installed = installedJson(rk)
@@ -28,9 +30,27 @@ object RageKitVersion {
         val release = RELEASE_HEADING.find(text) ?: return null
         val unreleased = UNRELEASED_HEADING.find(text)
         if (unreleased != null && unreleased.range.first < release.range.first) {
-            if (text.substring(unreleased.range.last + 1, release.range.first).isNotBlank()) return null
+            if (!onlyFixes(text.substring(unreleased.range.last + 1, release.range.first))) return null
         }
         return release.groupValues[1]
+    }
+
+    /** Whether an `## [Unreleased]` section's [body] is empty or holds nothing but a `### Fixed` list. */
+    private fun onlyFixes(body: String): Boolean {
+        val headings = SUBHEADING.findAll(body).map { it.groupValues[1].trim() }.toList()
+        if (headings.isEmpty()) return body.isBlank()
+        if (headings.any { !it.equals("Fixed", ignoreCase = true) }) return false
+        return body.substring(0, SUBHEADING.find(body)!!.range.first).isBlank()
+    }
+
+    /**
+     * Whether [a] is a newer minor (or major) version than [b]: `0.11.0` is, `0.10.3` isn't newer than `0.10.0`. Patch
+     * releases only fix things (RageKit's CHANGELOG policy), so they don't change what templates may contain.
+     */
+    fun isNewerMinor(a: String, b: String): Boolean {
+        val left = numbers(a) ?: return true
+        val right = numbers(b) ?: return false
+        return isNewerThan(left.take(2).joinToString("."), right.take(2).joinToString("."))
     }
 
     /**

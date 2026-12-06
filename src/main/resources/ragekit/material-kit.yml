@@ -5,8 +5,8 @@ entry: rk-material.slint
 # Slint's Material library (MIT), at the Slint version RageKit uses; fetched into library/.
 fetch:
   - git: https://github.com/slint-ui/slint.git
-    ref: v1.18.1
-    commit: 372cf0ee5577c3dfec309a45e7b778ba4e81b734
+    ref: v1.19.1
+    commit: 5d235f5fbf237c74d18c1c6af4dd1821fe46acd0
     path: ui-libraries/material/src
     to: library
   # A monospace font for <Text variant="code"> (SIL Open Font License 1.1): Slint 1.18 doesn't
@@ -20,9 +20,13 @@ window: RkWindow
 elements:
   Label:
     component: RkLabel
+    selectable-component: RkSelectableLabel
     props:
       text: string
       size: { type: string, enum: [body, title, display] }
+      selectable: bool
+      overflow: { type: string, enum: [clip, elide], property: overflow-mode }
+      maxLines: { type: int, property: max-lines }
   Button:
     component: RkButton
     props:
@@ -35,6 +39,9 @@ elements:
     focus: focus-request
     props:
       value: { type: string, property: text, twoWay: edited }
+      placeholder: string
+      password: bool
+      readonly: { type: bool, property: read-only }
     events:
       onSubmit: submitted
   Checkbox:
@@ -94,6 +101,7 @@ elements:
       placeholder: string
       rows: int
       maxRows: { type: int, property: max-rows }
+      readonly: { type: bool, property: read-only }
     events:
       onSubmit: { callback: submitted, enables: submit-on-return }
   RadioGroup:
@@ -166,6 +174,7 @@ elements:
       text: string
       variant: { type: string, enum: [h1, h2, h3, h4, p, lead, large, small, muted, code, blockquote] }
       markdown: bool
+      selectable: bool
     events:
       onLink: { callback: link-clicked, value: string }
   Dialog:

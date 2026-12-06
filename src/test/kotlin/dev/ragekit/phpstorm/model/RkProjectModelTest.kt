@@ -174,19 +174,23 @@ class RkProjectModelTest : BasePlatformTestCase() {
     }
 
     fun testNewerRageKitDisablesChecks() {
-        RkFixtures.app(myFixture, dir = "newer", rageKitVersion = "v0.9.0")
-        RkFixtures.app(myFixture, dir = "same", rageKitVersion = "v0.8.1")
+        RkFixtures.app(myFixture, dir = "newer", rageKitVersion = "v0.11.0")
+        RkFixtures.app(myFixture, dir = "same", rageKitVersion = "v0.10.0")
+        RkFixtures.app(myFixture, dir = "patch", rageKitVersion = "v0.10.3")
         val newer = rk("newer/templates/A.rk")
         val same = rk("same/templates/A.rk")
-        assertEquals("0.9.0", RageKitVersion.installed(RkProjects.forFile(project, newer.virtualFile)!!))
+        val patch = rk("patch/templates/A.rk")
+        assertEquals("0.11.0", RageKitVersion.installed(RkProjects.forFile(project, newer.virtualFile)!!))
         assertFalse(catalog(newer).checkElements)
         assertTrue(catalog(same).checkElements)
+        // A patch release only fixes things: the data still applies.
+        assertTrue(catalog(patch).checkElements)
     }
 
     fun testVersionFromChangelogInRepo() {
-        RkFixtures.repoLayout(myFixture, demos = listOf("navigator"), changelogVersion = "0.9.2")
+        RkFixtures.repoLayout(myFixture, demos = listOf("navigator"), changelogVersion = "0.11.0")
         val file = rk("demo/navigator/templates/X.rk")
-        assertEquals("0.9.2", RageKitVersion.installed(RkProjects.forFile(project, file.virtualFile)!!))
+        assertEquals("0.11.0", RageKitVersion.installed(RkProjects.forFile(project, file.virtualFile)!!))
         assertFalse(catalog(file).checkElements)
     }
 
@@ -206,6 +210,20 @@ class RkProjectModelTest : BasePlatformTestCase() {
             "# Changelog\n\n## [Unreleased]\n\n### Added\n- a new element\n\n## [0.8.1] - 2026-10-29\n\n- things\n")
         assertNull(RageKitVersion.installed(rk))
         assertFalse(catalog(file).checkElements)
+
+        // Fixes alone are a patch release's worth: still that release.
+        saveText(root.findChild("CHANGELOG.md")!!,
+            "# Changelog\n\n## [Unreleased]\n\n### Fixed\n\n- a bug\n\n## [0.8.1] - 2026-10-29\n\n- things\n")
+        assertEquals("0.8.1", RageKitVersion.installed(rk))
+        assertTrue(catalog(file).checkElements)
+
+        saveText(root.findChild("CHANGELOG.md")!!,
+            "# Changelog\n\n## [Unreleased]\n\n### Fixed\n- a bug\n\n### Changed\n- a thing\n\n## [0.8.1] - 2026-10-29\n\n- things\n")
+        assertNull(RageKitVersion.installed(rk))
+
+        saveText(root.findChild("CHANGELOG.md")!!,
+            "# Changelog\n\n## [Unreleased]\n\n- an entry without a heading\n\n### Fixed\n- a bug\n\n## [0.8.1] - 2026-10-29\n\n- things\n")
+        assertNull(RageKitVersion.installed(rk))
     }
 
     private fun saveText(file: com.intellij.openapi.vfs.VirtualFile, text: String) =
@@ -260,6 +278,12 @@ class RkProjectModelTest : BasePlatformTestCase() {
         assertFalse(RageKitVersion.isNewerThan("0.8.0", "0.8.1"))
         assertFalse(RageKitVersion.isNewerThan("0.8.1-beta", "0.8.1"))
         assertTrue(RageKitVersion.isNewerThan("dev-main", "0.8.1"))
+        assertTrue(RageKitVersion.isNewerMinor("0.11.0", "0.10.0"))
+        assertTrue(RageKitVersion.isNewerMinor("1.0", "0.10.0"))
+        assertFalse(RageKitVersion.isNewerMinor("0.10.3", "0.10.0"))
+        assertFalse(RageKitVersion.isNewerMinor("0.10", "0.10.0"))
+        assertFalse(RageKitVersion.isNewerMinor("0.9.2", "0.10.0"))
+        assertTrue(RageKitVersion.isNewerMinor("dev-main", "0.10.0"))
     }
 
     fun testNoProjectYml() {
@@ -286,7 +310,7 @@ class RkProjectModelTest : BasePlatformTestCase() {
         RkFixtures.repoLayout(myFixture, demos = listOf("counter-slint"))
         val file = rk("demo/counter-slint/templates/X.rk")
         assertEquals("material", RkProjects.forFile(project, file.virtualFile)!!.kitName)
-        assertEquals(setOf("text", "size"), catalog(file).elements["Label"]!!.props.keys)
+        assertEquals(setOf("text", "size", "selectable", "overflow", "maxLines"), catalog(file).elements["Label"]!!.props.keys)
 
         editText("demo/counter-slint/project.yml", "name: counter-slint\nragekit:\n  kit: shadcn\n")
         assertEquals("shadcn", RkProjects.forFile(project, file.virtualFile)!!.kitName)
@@ -321,7 +345,7 @@ class RkProjectModelTest : BasePlatformTestCase() {
     fun testStylePropertiesAndBuiltins() {
         assertEquals(50, StyleProperties.names.size)
         assertTrue("backgroundColor" in StyleProperties.names)
-        assertEquals("0.8.1", Builtins.ragekitVersion)
+        assertEquals("0.10.0", Builtins.ragekitVersion)
         assertEquals(setOf("grow", "padded", "when", "each"), Builtins.elements["WindowDrag"]!!.let { it.props.keys + it.extraAttributes })
         assertEquals(setOf("grow", "when"), Builtins.elements["WindowControls"]!!.allowedAttributes())
     }
