@@ -70,8 +70,14 @@ the release.
 
 `./gradlew verifyPlugin` checks PhpStorm 2025.1.4.1, 2025.1.7.2, 2025.2.6.2, 2025.3.6.1, 2026.1.5,
 2026.2.3 and 263.x: all Compatible, with no deprecated, internal, experimental or unstable API usage
-reported. `build.gradle.kts` mutes the verifier's `TemplateWordInPluginId` notice (the plugin id
-`dev.ragekit.phpstorm` contains "phpstorm"; fine for a personal install, rename before any Marketplace upload).
+reported.
+
+## Plugin id
+
+The plugin id is `io.github.ragekitphp.ragekit`. It is permanent: the Marketplace treats a plugin with another
+id as a different plugin, and its users would stop getting updates. Keep it even after RageKit has its own
+domain; change the vendor URL and the listing's links instead. (The Kotlin package `dev.ragekit.phpstorm` is
+separate from the id and never shown to users.)
 
 ## Trying it
 
