@@ -22,7 +22,8 @@ object RkElementTargets {
      * `array_keys(self::LAYOUTS)`), preferring the copy under [rk]'s RageKit root; null when RageKit's PHP isn't there.
      */
     fun compilerClass(tag: String, rk: RkProject?, project: Project): PhpClass? {
-        val all = PhpIndex.getInstance(project).getAllSubclasses(ELEMENT_COMPILER).filter { !it.isInterface }
+        val all = mutableListOf<PhpClass>()
+        PhpIndex.getInstance(project).processAllSubclasses(ELEMENT_COMPILER) { c -> if (!c.isInterface) all += c; true }
         val root = rk?.rageKitRoot
         val preferred = if (root == null) all else all.filter { c ->
             c.containingFile?.virtualFile?.let { VfsUtilCore.isAncestor(root, it, true) } == true
