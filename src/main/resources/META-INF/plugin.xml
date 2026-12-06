@@ -11,8 +11,9 @@
             <li>Completion that knows the owning PHP class: elements (kit, built-in, child components),
                 attributes and enum values, properties, methods, constants, loop variables,
                 <code>$store</code> / <code>$assets</code> / <code>$context</code> paths, event handlers and style keys.</li>
-            <li>Navigation: Ctrl+click from a template reference to its PHP declaration, gutter icons between a class
-                and its template, Ctrl+click on the path in <code>template()</code>.</li>
+            <li>Navigation: Ctrl+click from a template reference to its PHP declaration, from a tag to its component
+                class, RageKit compiler or kit.yml entry, gutter icons between a class and its template, Ctrl+click on
+                the path in <code>template()</code>.</li>
             <li>Find Usages and Rename of PHP properties and methods reach templates.</li>
             <li>Editor checks with quick-fixes: unknown element, attribute, property, method or style, unclosed
                 directives, misplaced directives, missing template file. Checks stay quiet when unsure.</li>

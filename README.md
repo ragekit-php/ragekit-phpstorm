@@ -10,8 +10,10 @@ Support for [RageKit](https://github.com/hunwalk/ragekit) `.rk` templates (Rageb
 - **Completion** that knows the owning PHP class: elements (kit, built-in, child components,
   `prefix:Element`), attributes and enum values, public properties, methods and constants, `@foreach`
   variables, collection item members, `$store`, `$assets`, `$context`, event handlers, and `STYLES` keys.
-- **Navigation**: Ctrl+click from a template reference to the PHP declaration; gutter icons between a
-  class and its template; Ctrl+click on the path in `template()`.
+- **Navigation**: Ctrl+click from a template reference to the PHP declaration; Ctrl+click on a tag goes to
+  the child component's class, RageKit's compiler for a built-in (`<View>` → `ViewCompiler`) or the kit
+  element's entry in `kit.yml` (`<Button>`); gutter icons between a class and its template; Ctrl+click on
+  the path in `template()`.
 - **Find Usages / Rename** of PHP properties and methods reach templates.
 - **Editor checks** with quick-fixes: unknown element, attribute, property, method or style, unclosed or
   misplaced directives, text content where not allowed, missing template file. The checks are designed
@@ -48,8 +50,9 @@ Requires PhpStorm 2025.1 or newer (build 251+).
 - Renaming an asset group key or a `@foreach` loop variable is not supported.
 - Some checks stay silent rather than guess: `$assets` names, `self::X` constants, `$context->m()`,
   an unknown `xmlns` kit, and members of legacy `each=` items.
-- Built-in element and attribute data is for RageKit 0.8.1. Element and attribute checks pause when the
-  RageKit version cannot be determined or is newer than 0.8.1.
+- Built-in element and attribute data is for RageKit 0.10. Element and attribute checks pause when the
+  RageKit version cannot be determined or is a newer minor release (0.11+); 0.10.x patch releases, and a
+  RageKit checkout whose CHANGELOG `[Unreleased]` section only lists fixes, keep them on.
 - The pre-Rageblade syntax (`{name}`, `each=`, `when=`) is highlighted without errors, nothing more.
 
 ## Plugin Verifier
@@ -70,7 +73,8 @@ Manual check list for the author (not automated here):
 
 Results:
 
-- runLocalPhpStorm check: not yet run.
+- runLocalPhpStorm check: passed (2026-12-06, PhpStorm 2025.1.4.1 on `~/projects/ragekit`). A sweep of all
+  45 templates in the RageKit repo with every check on (RageKit 0.10) reported nothing.
 - Gateway check: not yet run.
 
 ## Licence

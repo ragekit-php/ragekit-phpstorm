@@ -1,6 +1,6 @@
 # RageKit `.rk` Template Support Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** A PhpStorm plugin that makes RageKit `.rk` templates a first-class language: highlighting, completion and navigation that know the owning PHP class, rename/find-usages across PHP and templates, and error checks that never flag a template `ragekit build` accepts.
 
@@ -82,9 +82,9 @@ src/test/testData/
 **Interfaces:**
 - Produces: `object RkLanguage : Language("Rk")`; `object RkFileType : LanguageFileType(RkLanguage)` with name `"RageKit Template"`, default extension `"rk"`, icon `RkIcons.FILE`; registered via `<fileType name="RageKit Template" extensions="rk" .../>`.
 
-- [ ] **Step 1: Generate the Gradle wrapper and build files.** `gradle.properties`: `kotlin.stdlib.default.dependency=false`, `org.gradle.jvmargs=-Xmx3g`. `build.gradle.kts`: plugins `org.jetbrains.kotlin.jvm` 2.4.21 and `org.jetbrains.intellij.platform` 2.19.0; repositories `mavenCentral()` + `intellijPlatform { defaultRepositories() }`; dependencies: PhpStorm `2025.1.4.1`, `bundledPlugin("com.jetbrains.php")`, `testFramework(TestFrameworkType.Platform)`, `implementation("org.snakeyaml:snakeyaml-engine:2.9")`, `testImplementation("junit:junit:4.13.2")`, `testImplementation("org.opentest4j:opentest4j:1.3.0")`; `kotlin { jvmToolchain(21) }` with `apiVersion`/`languageVersion` `KOTLIN_2_1`; `intellijPlatform.pluginConfiguration.ideaVersion { sinceBuild = "251"; untilBuild = provider { null } }`; `pluginVerification.ides { create(PhpStorm, "2025.1.4.1"); recommended() }`. Register `intellijPlatformTesting.runIde` task `runLocalPhpStorm` with `localPath` = the local PhpStorm path from Global Constraints. If the Gradle version the wrapper picks is rejected by 2.19.0, pin the newest wrapper version that 2.19.0 accepts.
+- [x] **Step 1: Generate the Gradle wrapper and build files.** `gradle.properties`: `kotlin.stdlib.default.dependency=false`, `org.gradle.jvmargs=-Xmx3g`. `build.gradle.kts`: plugins `org.jetbrains.kotlin.jvm` 2.4.21 and `org.jetbrains.intellij.platform` 2.19.0; repositories `mavenCentral()` + `intellijPlatform { defaultRepositories() }`; dependencies: PhpStorm `2025.1.4.1`, `bundledPlugin("com.jetbrains.php")`, `testFramework(TestFrameworkType.Platform)`, `implementation("org.snakeyaml:snakeyaml-engine:2.9")`, `testImplementation("junit:junit:4.13.2")`, `testImplementation("org.opentest4j:opentest4j:1.3.0")`; `kotlin { jvmToolchain(21) }` with `apiVersion`/`languageVersion` `KOTLIN_2_1`; `intellijPlatform.pluginConfiguration.ideaVersion { sinceBuild = "251"; untilBuild = provider { null } }`; `pluginVerification.ides { create(PhpStorm, "2025.1.4.1"); recommended() }`. Register `intellijPlatformTesting.runIde` task `runLocalPhpStorm` with `localPath` = the local PhpStorm path from Global Constraints. If the Gradle version the wrapper picks is rejected by 2.19.0, pin the newest wrapper version that 2.19.0 accepts.
 
-- [ ] **Step 2: Write the failing test**
+- [x] **Step 2: Write the failing test**
 
 ```kotlin
 class RkFileTypeTest : BasePlatformTestCase() {
@@ -96,13 +96,13 @@ class RkFileTypeTest : BasePlatformTestCase() {
 }
 ```
 
-- [ ] **Step 3: Run it:** `./gradlew test --tests '*RkFileTypeTest'`. Expected: FAIL (compilation: `RkFileType` unresolved).
+- [x] **Step 3: Run it:** `./gradlew test --tests '*RkFileTypeTest'`. Expected: FAIL (compilation: `RkFileType` unresolved).
 
-- [ ] **Step 4: Implement** `RkLanguage`, `RkFileType`, `RkIcons` (`IconLoader.getIcon("/icons/rk.svg", ...)`, 16×16 SVG), and `plugin.xml` (id, name, vendor, description, depends, `fileType`). Until Task 3 registers a parser definition, `file.language` is `RkLanguage` through the file type. If the test fixture needs a parser to create a PsiFile, add a minimal `RkParserDefinition` here that Task 3 replaces.
+- [x] **Step 4: Implement** `RkLanguage`, `RkFileType`, `RkIcons` (`IconLoader.getIcon("/icons/rk.svg", ...)`, 16×16 SVG), and `plugin.xml` (id, name, vendor, description, depends, `fileType`). Until Task 3 registers a parser definition, `file.language` is `RkLanguage` through the file type. If the test fixture needs a parser to create a PsiFile, add a minimal `RkParserDefinition` here that Task 3 replaces.
 
-- [ ] **Step 5: Run** `./gradlew test --tests '*RkFileTypeTest'` → PASS, then `./gradlew buildPlugin` → `build/distributions/ragekit-phpstorm-*.zip` exists.
+- [x] **Step 5: Run** `./gradlew test --tests '*RkFileTypeTest'` → PASS, then `./gradlew buildPlugin` → `build/distributions/ragekit-phpstorm-*.zip` exists.
 
-- [ ] **Step 6: Commit** `feat: plugin skeleton and .rk file type`.
+- [x] **Step 6: Commit** `feat: plugin skeleton and .rk file type`.
 
 ---
 
@@ -128,7 +128,7 @@ Rules (each from `Directives.php`):
 - **Attribute value** (between `QUOTE`s, `"` or `'`): if the attribute name matches `^on[A-Z]`, the whole value is lexed as **expression tokens** (a handler: `increment`, `press('x')`, `$store->session->signIn($name)`). Otherwise the value is `ATTR_TEXT` with embedded `{{ … }}` expressions. Legacy `{name}` stays `ATTR_TEXT`. A raw `<` or `&` inside a value is part of the value, not a new tag.
 - **Expression** (`{{ … }}`): the close is the first `}}` outside a quoted string. Unterminated → expression tokens to EOF (or, inside an attribute value, to the closing quote).
 
-- [ ] **Step 1: Write the failing tests** (`RkLexerTest : LexerTestCase`, `getDirPath() = "src/test/testData/lexer"`, `createLexer() = RkLexer()`). Each test lexes `<name>.rk` and compares with `<name>.txt` (`doFileTest("rk")`):
+- [x] **Step 1: Write the failing tests** (`RkLexerTest : LexerTestCase`, `getDirPath() = "src/test/testData/lexer"`, `createLexer() = RkLexer()`). Each test lexes `<name>.rk` and compares with `<name>.txt` (`doFileTest("rk")`):
   - `testCounterScreen`: copy of `demo/counter-slint/templates/CounterScreen.rk`.
   - `testHandlerWithRawLessThan`: `<Button text="x" onClick="pick($a < 3 && $ok)" />`. Expect `VARIABLE('$a') OP('<') INT('3') OP('&&') VARIABLE('$ok')`, no `TAG_OPEN`.
   - `testStyleDirectiveInTag`: `<View style="row" @style(['selected' => $task === $selectedTask])>`.
@@ -141,15 +141,15 @@ Rules (each from `Directives.php`):
   - `testEveryPrefixOfDemoTemplatesLexes` (plain assertion, no `.txt`): for every `.rk` under `src/test/testData/demo`, and every prefix length `0..len`, lexing completes, token ranges are contiguous and cover the prefix exactly, and no exception is thrown.
   - `testRestartFromStateMatchesFullLex`: for each demo template, restarting the lexer at every token start with its recorded state produces the same tokens as the full lex (this is what incremental highlighting relies on).
 
-- [ ] **Step 2: Copy test data.** Copy `~/projects/ragekit/demo/*` (only `project.yml`, `main.php`, `src/`, `templates/`, `kits/`, recursively) into `src/test/testData/demo/`. Copy `~/projects/ragekit/src/{Component,Screen,Window,App,Store,RootStore,Collection,Navigator}.php` into `src/test/testData/ragekit/src/` and `kits/{material,shadcn}/kit.yml` into `src/test/testData/ragekit/kits/`. Write expected `.txt` files by hand for the small cases. For `testCounterScreen`, generate it once, review it by eye against the rules above, then keep it.
+- [x] **Step 2: Copy test data.** Copy `~/projects/ragekit/demo/*` (only `project.yml`, `main.php`, `src/`, `templates/`, `kits/`, recursively) into `src/test/testData/demo/`. Copy `~/projects/ragekit/src/{Component,Screen,Window,App,Store,RootStore,Collection,Navigator}.php` into `src/test/testData/ragekit/src/` and `kits/{material,shadcn}/kit.yml` into `src/test/testData/ragekit/kits/`. Write expected `.txt` files by hand for the small cases. For `testCounterScreen`, generate it once, review it by eye against the rules above, then keep it.
 
-- [ ] **Step 3: Run** `./gradlew test --tests '*RkLexerTest'` → FAIL.
+- [x] **Step 3: Run** `./gradlew test --tests '*RkLexerTest'` → FAIL.
 
-- [ ] **Step 4: Implement `RkLexer`** as an explicit state machine (states: CONTENT, LINE_START, TAG, ATTR_VALUE(quote, isHandler), EXPR(inAttr, quote), DIRECTIVE_ARGS(depth, isForeach), STYLE_ARGS(depth)). Encode the state in an `Int` for `getState()`. Expression sub-lexing (variables, numbers, strings, multi-char operators longest-first) is one shared function used by EXPR, DIRECTIVE_ARGS, STYLE_ARGS and handler values.
+- [x] **Step 4: Implement `RkLexer`** as an explicit state machine (states: CONTENT, LINE_START, TAG, ATTR_VALUE(quote, isHandler), EXPR(inAttr, quote), DIRECTIVE_ARGS(depth, isForeach), STYLE_ARGS(depth)). Encode the state in an `Int` for `getState()`. Expression sub-lexing (variables, numbers, strings, multi-char operators longest-first) is one shared function used by EXPR, DIRECTIVE_ARGS, STYLE_ARGS and handler values.
 
-- [ ] **Step 5: Run** `./gradlew test --tests '*RkLexerTest'` → PASS.
+- [x] **Step 5: Run** `./gradlew test --tests '*RkLexerTest'` → PASS.
 
-- [ ] **Step 6: Commit** `feat: .rk lexer mirroring Rageblade's rules`.
+- [x] **Step 6: Commit** `feat: .rk lexer mirroring Rageblade's rules`.
 
 ---
 
@@ -180,19 +180,19 @@ Parser rules:
 - Expression precedence is copied from `Parser.php` `BINARY` (`||` 10, `&&` 20, equality 30, comparison 40, `.` 50, `+ -` 60, `* / %` 70; unary `!` and `-`; ternary at the lowest level).
 - `$store` chains build `RkStoreExpr`, `$assets` chains build `RkAssetsExpr`, `$this->`/`$context->` build `RkMemberExpr`. Anything RageKit's parser rejects (`$x[...]`, `null`, `$a->b->c`) still parses into the closest node plus a parse error with RageKit's message, so the tree stays usable.
 
-- [ ] **Step 1: Write the failing tests** (`RkParserTest : ParsingTestCase("parser", "rk", RkParserDefinition())`, `getTestDataPath() = "src/test/testData"`; uses `doTest(true)`):
+- [x] **Step 1: Write the failing tests** (`RkParserTest : ParsingTestCase("parser", "rk", RkParserDefinition())`, `getTestDataPath() = "src/test/testData"`; uses `doTest(true)`):
   - `testCounterScreen`, `testForeachWithIndex`, `testIfElseifElse`, `testStyleDirective`, `testHandlers` (`increment`, `press('x')`, `$store->session->signIn($name)`, `$context->refresh()`), `testStoreAndAssets`, `testTextContent`, `testNestedForeachInIf`.
   - Error cases, each with an expected dump containing the message: `testUnclosedIf`, `testWrongEndDirective`, `testMismatchedCloseTag`, `testUnclosedExpression`.
   - `testAllDemoTemplatesParseWithoutErrors` (assertion test): every `.rk` under `testData/demo` parses with `PsiTreeUtil.findChildrenOfType(file, PsiErrorElement::class.java).isEmpty()`; on failure, print file and error text.
   - `testEveryPrefixParses`: for each demo template, every 7th prefix length (and the full length) parses without throwing, and the PSI text equals the input.
 
-- [ ] **Step 2: Run** `./gradlew test --tests '*RkParserTest'` → FAIL.
+- [x] **Step 2: Run** `./gradlew test --tests '*RkParserTest'` → FAIL.
 
-- [ ] **Step 3: Implement** `RkElementTypes` (one `IElementType` per PSI class plus `FILE`), `RkParser : PsiParser` (recursive descent over `PsiBuilder`; Pratt loop for binaries), `RkParserDefinition` (`getWhitespaceTokens = WHITESPACES`, `getCommentTokens = COMMENTS`, `getStringLiteralElements = STRINGS`, `createElement` maps types to PSI classes), and register `<lang.parserDefinition language="Rk" .../>`. Remove Task 1's temporary parser definition if one was added.
+- [x] **Step 3: Implement** `RkElementTypes` (one `IElementType` per PSI class plus `FILE`), `RkParser : PsiParser` (recursive descent over `PsiBuilder`; Pratt loop for binaries), `RkParserDefinition` (`getWhitespaceTokens = WHITESPACES`, `getCommentTokens = COMMENTS`, `getStringLiteralElements = STRINGS`, `createElement` maps types to PSI classes), and register `<lang.parserDefinition language="Rk" .../>`. Remove Task 1's temporary parser definition if one was added.
 
-- [ ] **Step 4: Run** `./gradlew test --tests '*RkParserTest'` → PASS. Generate the expected `.txt` for the valid cases on first run, review them against the rules above, then keep them.
+- [x] **Step 4: Run** `./gradlew test --tests '*RkParserTest'` → PASS. Generate the expected `.txt` for the valid cases on first run, review them against the rules above, then keep them.
 
-- [ ] **Step 5: Commit** `feat: .rk parser and PSI`.
+- [x] **Step 5: Commit** `feat: .rk parser and PSI`.
 
 ---
 
@@ -207,7 +207,7 @@ Parser rules:
 - Consumes: lexer tokens, `RkTag`, `RkIfBlock`, `RkBranch`, `RkForeachBlock`.
 - Produces: `object RkColors` with `TextAttributesKey`s `RK_TAG_NAME`, `RK_ATTR_NAME`, `RK_ATTR_VALUE`, `RK_COMMENT` (falling back to `XmlHighlighterColors.XML_TAG_NAME`, `XML_ATTRIBUTE_NAME`, `XML_ATTRIBUTE_VALUE`, `XML_COMMENT`), `RK_DIRECTIVE` (← `KEYWORD`), `RK_EXPR_BRACES` (← `TEMPLATE_LANGUAGE_COLOR`), `RK_VARIABLE` (← `INSTANCE_FIELD`), `RK_IDENT` (← `FUNCTION_CALL`), `RK_NUMBER` (← `NUMBER`), `RK_STRING` (← `STRING`), `RK_OPERATOR` (← `OPERATION_SIGN`), `RK_TEXT` (← `HighlighterColors.TEXT`), `RK_BAD_CHAR` (← `HighlighterColors.BAD_CHARACTER`).
 
-- [ ] **Step 1: Write the failing tests** (`BasePlatformTestCase`):
+- [x] **Step 1: Write the failing tests** (`BasePlatformTestCase`):
   - `testHighlighterMapsTokens`: `RkSyntaxHighlighter().getTokenHighlights(RkTokenTypes.DIRECTIVE)` contains `RkColors.RK_DIRECTIVE`. Same for `TAG_NAME`, `VARIABLE`, `EXPR_OPEN`, `STRING`, `COMMENT`.
   - `testColorSettingsDemoTextLexesWithoutBadCharacters`: lexing `RkColorSettingsPage().demoText` yields no `BAD_CHARACTER`, and every `AttributesDescriptor` key appears at least once.
   - `testFoldsMultilineTagAndDirectiveBlocks`: on the CounterScreen demo, `CodeFoldingManager.buildInitialFoldings` produces a region for the root `<View>`, the `@if … @endif` block and the `@foreach … @endforeach` block, with placeholders `<View …>`, `@if (…)`, `@foreach (…)`.
@@ -215,11 +215,11 @@ Parser rules:
   - `testBraceMatchingExpression`: caret on `{{` in `text="{{ $x }}"`. `BraceMatchingUtil.getMatchedBraceOffset` is the `}}` offset.
   - `testPairHighlightDirectives`: caret on `@if` → `myFixture.testHighlightUsages` style check (use `HighlightUsagesHandler.getHandler` → targets) includes `@else` and `@endif` of the same block, not those of a nested block. Same for an open tag name → its close tag name.
 
-- [ ] **Step 2: Run** `./gradlew test --tests '*RkEditorTest'` → FAIL.
+- [x] **Step 2: Run** `./gradlew test --tests '*RkEditorTest'` → FAIL.
 
-- [ ] **Step 3: Implement.** The brace matcher pairs `EXPR_OPEN/EXPR_CLOSE` (structural), `LPAREN/RPAREN`, `LBRACKET/RBRACKET`. The commenter uses block comments `<!--`/`-->` and no line comment. Folding: any `RkTag` spanning more than one line, `RkIfBlock` and `RkForeachBlock`; none collapsed by default. The pair highlighter (`HighlightUsagesHandlerFactoryBase`) handles a directive token → all directive tokens of its block, and a tag name → the other name of the same tag. The colour settings page demo text is a short screen template using every token kind. Register everything in `plugin.xml`.
+- [x] **Step 3: Implement.** The brace matcher pairs `EXPR_OPEN/EXPR_CLOSE` (structural), `LPAREN/RPAREN`, `LBRACKET/RBRACKET`. The commenter uses block comments `<!--`/`-->` and no line comment. Folding: any `RkTag` spanning more than one line, `RkIfBlock` and `RkForeachBlock`; none collapsed by default. The pair highlighter (`HighlightUsagesHandlerFactoryBase`) handles a directive token → all directive tokens of its block, and a tag name → the other name of the same tag. The colour settings page demo text is a short screen template using every token kind. Register everything in `plugin.xml`.
 
-- [ ] **Step 4: Run** → PASS. **Commit** `feat: highlighting, colours, braces, comments, folding`.
+- [x] **Step 4: Run** → PASS. **Commit** `feat: highlighting, colours, braces, comments, folding`.
 
 ---
 
@@ -311,7 +311,7 @@ Data rules:
 - `style-properties.txt`: the 61 keys of `StyleProperties.php`'s table, one per line.
 - `checkElements = false` also when `RageKitVersion.installed(rk)` is newer than `builtins.json`'s `ragekitVersion`, or when no `RkProject` is found.
 
-- [ ] **Step 1: Write the failing tests** (`BasePlatformTestCase`; copy fixture trees with `myFixture.copyDirectoryToProject`):
+- [x] **Step 1: Write the failing tests** (`BasePlatformTestCase`; copy fixture trees with `myFixture.copyDirectoryToProject`):
   - `testFindsNearestProjectYml`: `demo/navigator/templates/X.rk` → `RkProject.root` = `demo/navigator`, `kitName` = value in that `project.yml` or `"material"`.
   - `testKitElementSpecFromKitYml`: with `ragekit/kits/shadcn/kit.yml` and `kit: shadcn`, `Button` has props `text`, `variant` (enum `[default, secondary, outline, ghost, destructive]`), event `onClick`, and `allowedAttributes()` contains `grow`, `width`, `style`.
   - `testMaterialFallbackForMissingElement`: a custom kit `kits/tiny/kit.yml` defining only `Label`, with `kit: tiny`, still provides `Button` (from Material).
@@ -321,11 +321,11 @@ Data rules:
   - `testNewerRageKitDisablesChecks`: `vendor/composer/installed.json` listing `ragekit/ragekit` version `v0.9.0` → `checkElements == false`; `v0.8.1` → `true`.
   - `testNoProjectYml`: a lone `.rk` → `RkProjects.forFile` is null, `checkElements == false`.
 
-- [ ] **Step 2: Run** `./gradlew test --tests '*RkProjectModelTest'` → FAIL.
+- [x] **Step 2: Run** `./gradlew test --tests '*RkProjectModelTest'` → FAIL.
 
-- [ ] **Step 3: Implement** the files above. Parse YAML with snakeyaml-engine (`Load(LoadSettings.builder().build())`). Malformed YAML → treat as not found, never throw. Cache with `CachedValuesManager.getCachedValue(psiFile)` with dependencies on the `project.yml`/`kit.yml` `PsiFile`s or `VirtualFileManager.VFS_STRUCTURE_MODIFICATIONS` plus `PsiModificationTracker.MODIFICATION_COUNT` for the component part.
+- [x] **Step 3: Implement** the files above. Parse YAML with snakeyaml-engine (`Load(LoadSettings.builder().build())`). Malformed YAML → treat as not found, never throw. Cache with `CachedValuesManager.getCachedValue(psiFile)` with dependencies on the `project.yml`/`kit.yml` `PsiFile`s or `VirtualFileManager.VFS_STRUCTURE_MODIFICATIONS` plus `PsiModificationTracker.MODIFICATION_COUNT` for the component part.
 
-- [ ] **Step 4: Run** → PASS. **Commit** `feat: RageKit project model and element catalog`.
+- [x] **Step 4: Run** → PASS. **Commit** `feat: RageKit project model and element catalog`.
 
 ---
 
@@ -371,7 +371,7 @@ Owner rules (spec "What RageKit already provides"):
 - If no candidate matches, or more than one does, the owner is null.
 - `kind`: subclass of `\RageKit\Screen` → `SCREEN`, of `\RageKit\Window` → `WINDOW`, else `COMPONENT`.
 
-- [ ] **Step 1: Write the failing tests** (fixtures: `testData/ragekit/src` stubs + demo copies, both copied into the light project; the stubs are copied under each demo's `vendor/ragekit/ragekit/src` so `rageKitRoot` resolves):
+- [x] **Step 1: Write the failing tests** (fixtures: `testData/ragekit/src` stubs + demo copies, both copied into the light project; the stubs are copied under each demo's `vendor/ragekit/ragekit/src` so `rageKitRoot` resolves):
   - `testOwnerByTemplateLiteral`: `demo/counter-slint/templates/CounterScreen.rk` → `CounterScreen`, `SCREEN`.
   - `testOwnerByConvention`: a class at `src/Screens/LoginScreen.php` without `template()` owns `templates/Screens/LoginScreen.rk`.
   - `testWindowOwner`: `demo/titlebar`'s window template → `WINDOW`, and `contextInterface` is the interface named in `context()`.
@@ -382,11 +382,11 @@ Owner rules (spec "What RageKit already provides"):
   - `testTemplatePathLiteralNavigates`: caret inside `'templates/CounterScreen.rk'` in `template()` → `myFixture.elementAtCaret` / reference resolves to the `.rk` PsiFile.
   - `LineMarkerTest.testClassToTemplateAndBack`: `myFixture.findGuttersAtCaret()` on the class name has a gutter "Go to template" and on the template's first line a gutter "Go to PHP class". Navigation targets are the other file.
 
-- [ ] **Step 2: Run** `./gradlew test --tests '*OwnerResolverTest' --tests '*LineMarkerTest'` → FAIL.
+- [x] **Step 2: Run** `./gradlew test --tests '*OwnerResolverTest' --tests '*LineMarkerTest'` → FAIL.
 
-- [ ] **Step 3: Implement.** Cache `ownerOf` per template file (`PsiModificationTracker.MODIFICATION_COUNT`). The `template()` path reference is a `PsiReferenceContributor` registered for language PHP on `StringLiteralExpression` that is the returned value of a method named `template` in a `Component` subclass; it resolves through `rk.root`. Line markers: `RelatedItemLineMarkerProvider` on the PHP class name identifier, and on the `.rk` root tag's name.
+- [x] **Step 3: Implement.** Cache `ownerOf` per template file (`PsiModificationTracker.MODIFICATION_COUNT`). The `template()` path reference is a `PsiReferenceContributor` registered for language PHP on `StringLiteralExpression` that is the returned value of a method named `template` in a `Component` subclass; it resolves through `rk.root`. Line markers: `RelatedItemLineMarkerProvider` on the PHP class name identifier, and on the `.rk` root tag's name.
 
-- [ ] **Step 4: Run** → PASS. **Commit** `feat: owner class resolution and template/class navigation`.
+- [x] **Step 4: Run** → PASS. **Commit** `feat: owner class resolution and template/class navigation`.
 
 ---
 
@@ -434,7 +434,7 @@ Resolution rules:
 - A tag whose local name is a child component resolves to its class.
 - Every reference returns `null` from `resolve()` when the owner is unknown. The inspection in Task 10 uses `RkScope.owner(...) == null` to stay silent.
 
-- [ ] **Step 1: Write the failing tests** (`myFixture.configureByText` / `copyDirectoryToProject` plus `<caret>`; `val target = myFixture.elementAtCaret`):
+- [x] **Step 1: Write the failing tests** (`myFixture.configureByText` / `copyDirectoryToProject` plus `<caret>`; `val target = myFixture.elementAtCaret`):
   - `testPropertyResolves`: `{{ $co<caret>unt }}` → `Field` `count` of `CounterScreen`.
   - `testComputedMethodResolves`: `{{ gree<caret>ting() }}` → `Method` `greeting`.
   - `testHandlerResolves`: `onClick="incr<caret>ement"` and `onClick="pr<caret>ess('x')"` → `Method`.
@@ -448,11 +448,11 @@ Resolution rules:
   - `testContextResolves`: window template `$context->tit<caret>le()` → interface method.
   - `testUnknownOwnerResolvesNothing`: orphan `.rk` → `myFixture.file.findReferenceAt(offset)?.resolve()` is null and no exception.
 
-- [ ] **Step 2: Run** `./gradlew test --tests '*RkResolveTest'` → FAIL.
+- [x] **Step 2: Run** `./gradlew test --tests '*RkResolveTest'` → FAIL.
 
-- [ ] **Step 3: Implement** `RkScope` and the reference classes. Each reference's range covers only the name (without the `$`). Implement `handleElementRename` on each reference so it rewrites only the name text (used in Task 9).
+- [x] **Step 3: Implement** `RkScope` and the reference classes. Each reference's range covers only the name (without the `$`). Implement `handleElementRename` on each reference so it rewrites only the name text (used in Task 9).
 
-- [ ] **Step 4: Run** → PASS. **Commit** `feat: template references to PHP`.
+- [x] **Step 4: Run** → PASS. **Commit** `feat: template references to PHP`.
 
 ---
 
@@ -480,7 +480,7 @@ Completion by position:
 
 Lookup elements show the PHP type as type text (`int`, `string`, `Device`…) and use the PHP member's icon.
 
-- [ ] **Step 1: Write the failing tests** (`myFixture.completeBasic()` then `myFixture.lookupElementStrings`), all on demo-copied fixtures:
+- [x] **Step 1: Write the failing tests** (`myFixture.completeBasic()` then `myFixture.lookupElementStrings`), all on demo-copied fixtures:
   - `testElementNames`: `<VStack><Bu<caret>` contains `Button`; doesn't contain `Content` in a screen template; contains `Content` in a window template.
   - `testPrefixedKitElements`: `<VStack xmlns:ui="icons"><ui:<caret>` contains `ui:ImageButton` (or `ImageButton` with the prefix kept).
   - `testAttributeNames`: `<Button <caret> />` contains `text`, `variant`, `onClick`, `grow`, `width`, `style`. `<Dialog <caret>>` doesn't contain `width`.
@@ -494,11 +494,11 @@ Lookup elements show the PHP type as type text (`int`, `string`, `Device`…) an
   - `testDirectives`: line start `@<caret>` contains `if`, `foreach`, `endif`.
   - `testNoKitStillCompletesBuiltins`: with no kit found, `<Bu<caret>` contains `Button` (bundled Material), `<VSt<caret>` completes to `VStack`.
 
-- [ ] **Step 2: Run** `./gradlew test --tests '*RkCompletionTest'` → FAIL.
+- [x] **Step 2: Run** `./gradlew test --tests '*RkCompletionTest'` → FAIL.
 
-- [ ] **Step 3: Implement** one `CompletionContributor` with `PlatformPatterns` per row. Add a `CompletionConfidence`/typed handler so completion pops up automatically after `<`, `$`, `->`, `::` and `@` at line start (`TypedHandlerDelegate.checkAutoPopup`).
+- [x] **Step 3: Implement** one `CompletionContributor` with `PlatformPatterns` per row. Add a `CompletionConfidence`/typed handler so completion pops up automatically after `<`, `$`, `->`, `::` and `@` at line start (`TypedHandlerDelegate.checkAutoPopup`).
 
-- [ ] **Step 4: Run** → PASS. **Commit** `feat: completion for elements, attributes, expressions, styles`.
+- [x] **Step 4: Run** → PASS. **Commit** `feat: completion for elements, attributes, expressions, styles`.
 
 ---
 
@@ -515,16 +515,16 @@ Lookup elements show the PHP type as type text (`int`, `string`, `Device`…) an
 
 Style keys: they are array-key string literals, which PhpStorm can't rename. Ctrl+click from the template works (Task 7). Find Usages and Rename *starting from the PHP key* are **out of scope** for this release. Note this in the README.
 
-- [ ] **Step 1: Write the failing tests**:
+- [x] **Step 1: Write the failing tests**:
   - `testRenamePropertyUpdatesTemplate`: in `CounterScreen.php`, caret on `$count`, `myFixture.renameElementAtCaret("total")` → the `.rk` text contains `{{ $total }}` and no `$count`.
   - `testRenameMethodUpdatesHandlerAndCall`: renaming `increment` → `bump` updates `onClick="bump"`. Renaming `greeting` → `welcome` turns `{{ greeting() }}` into `{{ welcome() }}`.
   - `testRenameComponentClassUpdatesTag`: renaming class `History` → `Log` updates `<History …/>` to `<Log …/>` (open and close tags).
   - `testFindUsagesIncludesTemplate`: `myFixture.findUsages(field)` includes a usage in the `.rk` file.
   - `testOtherAppNotSearched`: with the two-app fixture from Task 6, usages of `a`'s `HomeScreen::$title` don't include `b`'s template.
 
-- [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
+- [x] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
 
-- [ ] **Step 5: Commit** `feat: rename and find usages reach templates`.
+- [x] **Step 5: Commit** `feat: rename and find usages reach templates`.
 
 ---
 
@@ -549,7 +549,7 @@ Parse errors (unclosed `@if`, mismatched tags) already come from the parser (Tas
 
 Quick fixes: for unknown names, "Change to 'closest'" when one candidate is within edit distance 2 (`RkQuickFixes.didYouMean(name, candidates)`); for a missing template, "Create templates/X.rk" (creates the file with `<VStack>\n</VStack>`).
 
-- [ ] **Step 1: Write the failing tests** (`myFixture.enableInspections(...)`, then `myFixture.testHighlighting(true, false, true, "…")` with `<error descr="…">` markup in fixture files under `testData/inspections/`):
+- [x] **Step 1: Write the failing tests** (`myFixture.enableInspections(...)`, then `myFixture.testHighlighting(true, false, true, "…")` with `<error descr="…">` markup in fixture files under `testData/inspections/`):
   - `testUnknownElement`, `testUnknownAttributeListsAllowed`, `testBadEnumValue`, `testWindowOnlyElementInScreen`, `testUnknownProperty`, `testUnknownStyle`, `testUnknownStore`, `testUnknownItemMember`, `testTextContentOutsideText`, `testDirectiveMidLine`, `testMissingTemplatePath`.
   - `testDidYouMeanFix`: `{{ $cuont }}` → `myFixture.getAvailableIntention("Change to 'count'")` exists; applying it gives `{{ $count }}`.
   - `testCreateTemplateFix`: applying "Create templates/Missing.rk" creates the file.
@@ -558,13 +558,13 @@ Quick fixes: for unknown names, "Change to 'closest'" when one candidate is with
   - `testNewerRageKitNoElementErrors`: installed `v0.9.0`, `<NewThing />` → no highlights.
   - **`testAllDemoTemplatesAreClean`**: for every demo app copied under `testData/demo` (each with RageKit stubs and kits under its `vendor/ragekit/ragekit`), every `.rk` file highlights with **zero** errors and warnings from all RageKit inspections plus parser errors. On failure, print file, line and message. This is the "never flag what builds" gate.
 
-- [ ] **Step 2: Run** `./gradlew test --tests '*RkInspectionsTest'` → FAIL.
+- [x] **Step 2: Run** `./gradlew test --tests '*RkInspectionsTest'` → FAIL.
 
-- [ ] **Step 3: Implement** the inspections as `LocalInspectionTool` + `PsiElementVisitor`. Fixes are `LocalQuickFix`. If `testAllDemoTemplatesAreClean` finds a real template the plugin flags, fix the plugin, never the fixture.
+- [x] **Step 3: Implement** the inspections as `LocalInspectionTool` + `PsiElementVisitor`. Fixes are `LocalQuickFix`. If `testAllDemoTemplatesAreClean` finds a real template the plugin flags, fix the plugin, never the fixture.
 
-- [ ] **Step 4: Run** → PASS, then the full suite `./gradlew test` → all PASS.
+- [x] **Step 4: Run** → PASS, then the full suite `./gradlew test` → all PASS.
 
-- [ ] **Step 5: Commit** `feat: template inspections with quick fixes`.
+- [x] **Step 5: Commit** `feat: template inspections with quick fixes`.
 
 ---
 
@@ -574,12 +574,12 @@ Quick fixes: for unknown names, "Change to 'closest'" when one candidate is with
 - Modify: `plugin.xml` (description HTML: what it does, link to RageKit; `<change-notes>` "0.1.0: first release"), `build.gradle.kts` (version `0.1.0`)
 - Create: `README.md`
 
-- [ ] **Step 1: Run** `./gradlew buildPlugin verifyPlugin`. Expected: the zip in `build/distributions/`. The verifier reports no compatibility problems against 2025.1.4.1 and the recommended 2025.2+ IDEs (deprecation warnings acceptable, listed in the README if any). Fix any internal/unstable API usage it reports.
+- [x] **Step 1: Run** `./gradlew buildPlugin verifyPlugin`. Expected: the zip in `build/distributions/`. The verifier reports no compatibility problems against 2025.1.4.1 and the recommended 2025.2+ IDEs (deprecation warnings acceptable, listed in the README if any). Fix any internal/unstable API usage it reports.
 
-- [ ] **Step 2: Run** `./gradlew test` → all PASS.
+- [x] **Step 2: Run** `./gradlew test` → all PASS.
 
-- [ ] **Step 3: Write README.md:** what it does, install from disk (`Settings → Plugins → ⚙ → Install Plugin from Disk…`, the zip), over Gateway (install on the **host**: `Settings → Plugins (Host)`), `./gradlew runLocalPhpStorm` (needs a desktop session), known limits (style keys can't be renamed/searched from PHP; built-in element data is for RageKit 0.8.1, and checks pause on newer RageKit), licence GPLv3.
+- [x] **Step 3: Write README.md:** what it does, install from disk (`Settings → Plugins → ⚙ → Install Plugin from Disk…`, the zip), over Gateway (install on the **host**: `Settings → Plugins (Host)`), `./gradlew runLocalPhpStorm` (needs a desktop session), known limits (style keys can't be renamed/searched from PHP; built-in element data is for RageKit 0.8.1, and checks pause on newer RageKit), licence GPLv3.
 
-- [ ] **Step 4: Manual check list for the author** (in README, under "Trying it"): open `~/projects/ragekit` in `runLocalPhpStorm`; in `demo/kitchen-sink`, check colours, `Button` completion, Ctrl+click `{{ $… }}`, rename a property, and that no file is red. Then install the zip on a Gateway host and repeat on one template. Gateway is not automatable here; record the result in the README.
+- [x] **Step 4: Manual check list for the author** (in README, under "Trying it"): open `~/projects/ragekit` in `runLocalPhpStorm`; in `demo/kitchen-sink`, check colours, `Button` completion, Ctrl+click `{{ $… }}`, rename a property, and that no file is red. Then install the zip on a Gateway host and repeat on one template. Gateway is not automatable here; record the result in the README.
 
-- [ ] **Step 5: Commit** `chore: package 0.1.0, README`.
+- [x] **Step 5: Commit** `chore: package 0.1.0, README`.
