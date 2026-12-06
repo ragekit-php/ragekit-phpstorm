@@ -32,6 +32,7 @@ import dev.ragekit.phpstorm.model.ElementSource
 import dev.ragekit.phpstorm.model.ElementSpec
 import dev.ragekit.phpstorm.php.OwnerKind
 import dev.ragekit.phpstorm.php.RkPhp
+import dev.ragekit.phpstorm.php.RkStyleKeys
 
 /**
  * A template name pointing into PHP (or at a `@foreach` variable). [rangeInElement] covers only the name (no `$`,
@@ -184,6 +185,12 @@ class RkStyleReference(element: PsiElement, range: TextRange, private val name: 
     override fun targets(): List<PsiElement> {
         val owner = RkScope.owner(element) ?: return emptyList()
         return listOfNotNull(RkPhp.styles(owner.phpClass)[name])
+    }
+
+    /** Also a usage of the key's [dev.ragekit.phpstorm.php.RkStyleKeyTarget] (Find Usages and Rename from PHP). */
+    override fun isReferenceTo(element: PsiElement): Boolean {
+        val key = RkStyleKeys.targetOf(element) ?: return super.isReferenceTo(element)
+        return multiResolve(false).any { it.element == key.literal }
     }
 }
 
