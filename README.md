@@ -86,7 +86,8 @@ Results:
 
 - runLocalPhpStorm check: passed (2026-12-06, PhpStorm 2025.1.4.1 on `~/projects/ragekit`). A sweep of all
   45 templates in the RageKit repo with every check on (RageKit 0.10) reported nothing.
-- Gateway check: not yet run.
+- Gateway check: passed (2026-12-06, PhpStorm over JetBrains Gateway, plugin installed on the host).
+- Windows: installed from the zip and used in PhpStorm (2026-12-06), works.
 
 ## Licence
 
