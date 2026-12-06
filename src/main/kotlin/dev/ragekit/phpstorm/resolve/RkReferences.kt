@@ -27,10 +27,9 @@ import dev.ragekit.phpstorm.lang.psi.RkStoreExpr
 import dev.ragekit.phpstorm.lang.psi.RkStyleDirective
 import dev.ragekit.phpstorm.lang.psi.RkTag
 import dev.ragekit.phpstorm.lang.psi.RkVariableExpr
-import dev.ragekit.phpstorm.model.Builtins
-import dev.ragekit.phpstorm.model.ElementCatalog
 import dev.ragekit.phpstorm.model.ElementCatalogs
 import dev.ragekit.phpstorm.model.ElementSource
+import dev.ragekit.phpstorm.model.ElementSpec
 import dev.ragekit.phpstorm.php.OwnerKind
 import dev.ragekit.phpstorm.php.RkPhp
 
@@ -188,13 +187,27 @@ class RkStyleReference(element: PsiElement, range: TextRange, private val name: 
     }
 }
 
-/** `<History …>` / `</History>` (a child component) → its class. */
+/**
+ * `<History …>` / `</History>`: a child component → its class; a built-in (`<View>`) → RageKit's compiler class for
+ * it; a kit element (`<Button>`, `<ui:Icon>`) → its entry in the kit's kit.yml.
+ */
 class RkTagReference(element: RkTag, range: TextRange) : RkReference(element, range) {
+    private fun spec(): ElementSpec? {
+        val tag = element as RkTag
+        return ElementCatalogs.forFile(tag.containingFile).find(tag)
+    }
+
     override fun targets(): List<PsiElement> {
         val tag = element as RkTag
-        if (ElementCatalogs.forFile(tag.containingFile).find(tag)?.source != ElementSource.COMPONENT) return emptyList()
-        val rk = RkScope.rk(tag) ?: return emptyList()
-        return listOfNotNull(RkPhp.childComponents(rk, tag.project)[tag.localName])
+        val spec = spec() ?: return emptyList()
+        return when (spec.source) {
+            ElementSource.COMPONENT -> {
+                val rk = RkScope.rk(tag) ?: return emptyList()
+                listOfNotNull(RkPhp.childComponents(rk, tag.project)[tag.localName])
+            }
+            ElementSource.BUILTIN -> listOfNotNull(RkElementTargets.compilerClass(spec.name, RkScope.rk(tag), tag.project))
+            ElementSource.KIT -> listOfNotNull(RkElementTargets.kitEntry(spec, tag.project))
+        }
     }
 
     /**
@@ -204,6 +217,8 @@ class RkTagReference(element: RkTag, range: TextRange) : RkReference(element, ra
      */
     override fun handleElementRename(newElementName: String): PsiElement {
         val tag = element as RkTag
+        // Only a component's tag is its class's name; renaming a compiler class or a kit key leaves tags alone.
+        if (spec()?.source != ElementSource.COMPONENT) return tag
         val old = rangeInElement.substring(tag.text)
         for (name in listOfNotNull(tag.endNameElement, tag.nameElement)) {
             if (name.text == old && old != newElementName) replaceRange(tag, rangeOf(tag, name), newElementName)
@@ -301,15 +316,12 @@ object RkReferences {
         return out.toTypedArray()
     }
 
-    /**
-     * An unprefixed tag outside any `xmlns="kit"` that isn't a built-in (built-ins come before child components) may
-     * be a child component; whether it is needs the index, so [RkTagReference] decides that when resolving.
-     */
+    /** Every named tag; what it points at (component, compiler class, kit.yml entry) needs the index, so [RkTagReference] decides. */
     private fun tag(tag: RkTag): Array<PsiReference> {
-        if (tag.prefix != null || tag.name.isEmpty() || tag.name in Builtins.elements) return PsiReference.EMPTY_ARRAY
-        if (ElementCatalog.defaultNamespaceOf(tag) != null) return PsiReference.EMPTY_ARRAY
+        if (tag.localName.isEmpty()) return PsiReference.EMPTY_ARRAY
+        val skip = tag.name.length - tag.localName.length
         return listOfNotNull(tag.nameElement, tag.endNameElement)
-            .map { RkTagReference(tag, rangeOf(tag, it)) }
+            .map { name -> rangeOf(tag, name).let { RkTagReference(tag, TextRange(it.startOffset + skip, it.endOffset)) } }
             .toTypedArray()
     }
 }

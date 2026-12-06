@@ -28,12 +28,12 @@ object KitLoader {
         return parseYaml(readText(file) ?: return null) as? Map<*, *>
     }
 
-    /** A kit from kit.yml text; null when malformed or without a `name:`. */
-    fun load(text: String): RkKit? {
+    /** A kit from kit.yml text (read from [file], if any); null when malformed or without a `name:`. */
+    fun load(text: String, file: VirtualFile? = null): RkKit? {
         val raw = parseYaml(text) as? Map<*, *> ?: return null
         val name = raw["name"]?.toString()?.takeIf { it.isNotEmpty() } ?: return null
         val elements = (raw["elements"] as? Map<*, *>).orEmpty().entries.mapNotNull { (tag, spec) ->
-            element(tag.toString(), spec as? Map<*, *> ?: return@mapNotNull null)
+            element(tag.toString(), spec as? Map<*, *> ?: return@mapNotNull null, file)
         }.associateBy { it.name }
         return RkKit(name, elements)
     }
@@ -65,7 +65,7 @@ object KitLoader {
     /** RageKit's default kit, bundled for when none is on disk. */
     val bundledMaterial: RkKit by lazy { load(Resources.text("/ragekit/material-kit.yml")) ?: error("bad material-kit.yml") }
 
-    private fun element(tag: String, raw: Map<*, *>): ElementSpec? {
+    private fun element(tag: String, raw: Map<*, *>, file: VirtualFile?): ElementSpec? {
         if (raw["component"] == null) return null
         val props = (raw["props"] as? Map<*, *>).orEmpty().entries.mapNotNull { (key, value) -> prop(key.toString(), value) }
             .associateBy { it.name }
@@ -85,6 +85,7 @@ object KitLoader {
             extraAttributes = extra,
             windowOnly = false,
             source = ElementSource.KIT,
+            definedIn = file,
         )
     }
 

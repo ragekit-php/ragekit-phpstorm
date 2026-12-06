@@ -277,9 +277,38 @@ class RkResolveTest : BasePlatformTestCase() {
         RkFixtures.repoLayout(myFixture, demos = listOf("counter-slint"))
         caret("demo/counter-slint/templates/CounterScreen.rk", "<History", 5)
         assertEquals("\\Demo\\History", (target() as PhpClass).fqn)
-        // Built-ins and kit elements have no reference.
-        caret("demo/counter-slint/templates/CounterScreen.rk", "<VStack", 3)
-        assertNull(referenceAtCaret())
+    }
+
+    fun testBuiltinTagResolvesToCompiler() {
+        RkFixtures.repoLayout(myFixture, demos = listOf("counter-slint"))
+        val path = "demo/counter-slint/templates/CounterScreen.rk"
+        caret(path, "<VStack", 3)
+        assertEquals("\\RageKit\\Cli\\Slint\\Elements\\StackCompiler", (target() as PhpClass).fqn)
+        // The closing tag too.
+        caret(path, "</VStack", 4)
+        assertEquals("\\RageKit\\Cli\\Slint\\Elements\\StackCompiler", (target() as PhpClass).fqn)
+        val original = myFixture.tempDirFixture.getFile(path)!!.let { String(it.contentsToByteArray()) }
+        caret(path, "<View", 3, text = original.replace("<VStack>", "<VStack>\n    <View />"))
+        assertEquals("\\RageKit\\Cli\\Slint\\Elements\\ViewCompiler", (target() as PhpClass).fqn)
+    }
+
+    fun testKitTagResolvesToKitYmlEntry() {
+        RkFixtures.repoLayout(myFixture, demos = listOf("counter-slint"))
+        caret("demo/counter-slint/templates/CounterScreen.rk", "<Button", 3)
+        val target = target()
+        assertEquals("kit.yml", target.containingFile.name)
+        assertEquals("material", target.containingFile.virtualFile.parent.name)
+        val line = target.containingFile.text.substring(target.textRange.startOffset).lineSequence().first()
+        assertEquals("Button:", line.trim())
+        assertTrue("an element key, not a nested one", target.containingFile.text.lines().any { it == "  Button:" })
+    }
+
+    fun testUnknownTagResolvesNothing() {
+        RkFixtures.repoLayout(myFixture, demos = listOf("counter-slint"))
+        val path = "demo/counter-slint/templates/CounterScreen.rk"
+        val original = myFixture.tempDirFixture.getFile(path)!!.let { String(it.contentsToByteArray()) }
+        caret(path, "<Nope", 3, text = original.replace("<VStack>", "<VStack>\n    <Nope />"))
+        assertNull(referenceAtCaret()?.resolve())
     }
 
     fun testContextResolves() {
@@ -343,6 +372,8 @@ class RkResolveTest : BasePlatformTestCase() {
         for (offset in 0 until text.length) {
             val reference = myFixture.file.findReferenceAt(offset) ?: continue
             if (reference.resolve() is RkVariableDecl) continue
+            // Tags don't depend on the owner: <VStack> still reaches its compiler, <Label> its kit.yml entry.
+            if (reference is RkTagReference) continue
             references++
             assertNull("at $offset (${reference.canonicalText})", reference.resolve())
             assertEmpty((reference as PsiPolyVariantReference).multiResolve(false))

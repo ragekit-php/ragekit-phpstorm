@@ -80,7 +80,7 @@ object ElementCatalogs {
         val kits = LinkedHashMap<String, RkKit>()
         for (file in KitLoader.discover(rk)) {
             track(file)
-            val kit = KitLoader.load(KitLoader.readText(file) ?: continue) ?: continue
+            val kit = KitLoader.load(KitLoader.readText(file) ?: continue, file) ?: continue
             kits[kit.name] = kit
         }
         track(RageKitVersion.installedJson(rk))

@@ -1,5 +1,6 @@
 package dev.ragekit.phpstorm.model
 
+import com.intellij.openapi.vfs.VirtualFile
 import dev.ragekit.phpstorm.lang.psi.RkTag
 
 /** One attribute an element accepts (kit.yml `props:` entry, mirrors `PropSpec.php`). */
@@ -18,6 +19,8 @@ data class ElementSpec(
     val extraAttributes: Set<String>,
     val windowOnly: Boolean,
     val source: ElementSource,
+    /** The kit.yml a [ElementSource.KIT] element was read from; null for built-ins, components and the bundled kit. */
+    val definedIn: VirtualFile? = null,
 ) {
     /** Every attribute `ragekit build` accepts on this element (`CompileContext::checkAttributes`). */
     fun allowedAttributes(): Set<String> = buildSet {
