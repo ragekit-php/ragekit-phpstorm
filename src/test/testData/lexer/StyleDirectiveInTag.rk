@@ -1,0 +1,1 @@
+<View style="row" @style(['selected' => $task === $selectedTask])>

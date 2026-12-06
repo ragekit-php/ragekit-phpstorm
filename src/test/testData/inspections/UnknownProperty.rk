@@ -1,0 +1,9 @@
+<VStack>
+    <Label text="Count: {{ $count }} {{ $<error descr="'cuont' is not a property, method or constant of CounterScreen">cuont</error> }}" />
+    <Label text="{{ <error descr="'greting' is not a property, method or constant of CounterScreen">greting</error>() }}" />
+    <Button text="+" onClick="<error descr="'incremnt' is not a public method of CounterScreen">incremnt</error>" />
+    <Label text="{{ count($history) }} {{ greeting() }} {{ $store->x->y }}" />
+    @foreach ($history as $entry)
+        <Label text="{{ $entry }}" />
+    @endforeach
+</VStack>

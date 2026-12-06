@@ -1,0 +1,4 @@
+<VStack>
+    <HStack>
+        <Label text="x" />
+    </VStack>

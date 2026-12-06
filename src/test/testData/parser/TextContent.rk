@@ -1,0 +1,5 @@
+<VStack>
+    <Text>Hello {{ $name }}, you have {{ count() }} new
+        messages</Text>
+    <Text>Rock & Roll</Text>
+</VStack>

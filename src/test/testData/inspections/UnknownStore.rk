@@ -1,0 +1,6 @@
+<VStack>
+    <Label text="{{ $store-><error descr="$store->sesion: AppStore has no store 'sesion' (its stores: session)">sesion</error>->userName }}" />
+    <Label text="{{ $store->session-><error descr="$store->session->nope: 'nope' is not a property or method of Session (it has: userName, signedIn(), signIn(), signOut())">nope</error> }}" />
+    <Label text="{{ $store->session->userName }}" />
+    <Button text="Sign in" onClick="$store->session->signIn($name)" />
+</VStack>

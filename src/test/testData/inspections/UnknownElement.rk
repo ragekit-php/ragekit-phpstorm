@@ -1,0 +1,10 @@
+<VStack>
+    <<error descr="unknown element <Wibble>">Wibble</error> />
+    <<error descr="unknown element <TabBar> (kit elements need their prefix, e.g. <ui:TabBar>)">TabBar</error> />
+    <Card xmlns:m="material">
+        <m:TabBar />
+        <<error descr="kit material has no element <Nope>">m:Nope</error> />
+        <q:Whatever />
+    </Card>
+    <Label text="fine" />
+</VStack>

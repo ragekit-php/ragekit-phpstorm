@@ -1,0 +1,5 @@
+<VStack>
+    <error descr="text content isn't supported, use text=\"…\" (found \"Hello there\")">Hello there</error>
+    <Text>Fine here</Text>
+    <!-- a comment is not text -->
+</VStack>

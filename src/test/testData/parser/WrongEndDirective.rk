@@ -1,0 +1,5 @@
+<VStack>
+    @if ($ok)
+        <Label text="x" />
+    @endforeach
+</VStack>

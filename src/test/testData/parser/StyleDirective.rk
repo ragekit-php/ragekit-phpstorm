@@ -1,0 +1,3 @@
+<HStack @style(['row', 'selected' => $isSelected, 'dim' => !$enabled]) padding="8">
+    <Label text="{{ $title . ' (' . $count * 2 . ')' }}" />
+</HStack>

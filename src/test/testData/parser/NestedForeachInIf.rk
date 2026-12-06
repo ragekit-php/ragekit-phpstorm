@@ -1,0 +1,14 @@
+<VStack>
+    @if ($show)
+        <List>
+            @foreach ($rows as $row)
+                <HStack>
+                    @if ($row->done)
+                        <Label text="✓" />
+                    @endif
+                    <Label text="{{ $row->name }}" />
+                </HStack>
+            @endforeach
+        </List>
+    @endif
+</VStack>

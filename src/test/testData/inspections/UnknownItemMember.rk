@@ -1,0 +1,10 @@
+<VStack>
+    <ScrollView>
+        @foreach ($messages as $m)
+            <Label text="{{ $m->text }} {{ $m-><error descr="$m->nope: Message has no public property or method 'nope' (it has: id, text, mine, time, bigEmoji())">nope</error> }}" />
+            @if ($m->bigEmoji())
+                <Label text="{{ $m->time }}" />
+            @endif
+        @endforeach
+    </ScrollView>
+</VStack>

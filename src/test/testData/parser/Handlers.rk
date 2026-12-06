@@ -1,0 +1,6 @@
+<VStack>
+    <Button text="+" onClick="increment" />
+    <Button text="X" onClick="press('x')" />
+    <Button text="Sign in" onClick="$store->session->signIn($name)" />
+    <Button text="Refresh" onClick="$context->refresh()" />
+</VStack>

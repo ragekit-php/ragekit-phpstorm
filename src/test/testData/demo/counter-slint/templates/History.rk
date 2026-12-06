@@ -1,0 +1,5 @@
+<VStack padded="false">
+    @foreach ($entries as $entry)
+        <Label text="{{ $entry }}" />
+    @endforeach
+</VStack>
