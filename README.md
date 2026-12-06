@@ -14,7 +14,8 @@ Support for [RageKit](https://github.com/hunwalk/ragekit) `.rk` templates (Rageb
   the child component's class, RageKit's compiler for a built-in (`<View>` → `ViewCompiler`) or the kit
   element's entry in `kit.yml` (`<Button>`); gutter icons between a class and its template; Ctrl+click on
   the path in `template()`.
-- **Find Usages / Rename** of PHP properties and methods reach templates.
+- **Find Usages / Rename** of PHP properties, methods and `STYLES` keys reach templates (a key in a shared
+  `Theme::STYLES` reaches every template whose class spreads it in).
 - **Editor checks** with quick-fixes: unknown element, attribute, property, method or style, unclosed or
   misplaced directives, text content where not allowed, missing template file. The checks are designed
   to stay quiet when the plugin is unsure (unknown owner class, kit or RageKit version), so they aim never
@@ -44,8 +45,6 @@ Requires PhpStorm 2025.1 or newer (build 251+).
 
 ## Known limits
 
-- Find Usages and Rename that start from a PHP `STYLES` key do not reach templates. Ctrl+click from the
-  template to the key works.
 - Find Usages on RageKit base-class members (e.g. `Window::back`) does not list template handlers.
 - Renaming an asset group key or a `@foreach` loop variable is not supported.
 - Some checks stay silent rather than guess: `$assets` names, `self::X` constants, `$context->m()`,

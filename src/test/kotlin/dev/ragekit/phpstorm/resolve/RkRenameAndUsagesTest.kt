@@ -108,6 +108,76 @@ class RkRenameAndUsagesTest : BasePlatformTestCase() {
         assertTrue(myFixture.findUsages(keypad).any { it.virtualFile?.name == "CalculatorScreen.rk" })
     }
 
+    private val sinkWindow = "demo/kitchen-sink/templates/KitchenSinkWindow.rk"
+    private val sinkWindowPhp = "demo/kitchen-sink/src/KitchenSinkWindow.php"
+
+    fun testRenameStyleKeyUpdatesStyleAttribute() {
+        RkFixtures.repoLayout(myFixture, demos = listOf("kitchen-sink"))
+        caret(sinkWindowPhp, "'item' =>", 2)
+        myFixture.renameElementAtCaret("row")
+        assertTrue(text(sinkWindowPhp), text(sinkWindowPhp).contains("'row' => ['flexDirection'"))
+        val rk = text(sinkWindow)
+        assertTrue(rk, rk.contains("style=\"row\""))
+        assertFalse(rk, rk.contains("style=\"item\""))
+    }
+
+    fun testRenameStyleKeyUpdatesStyleDirective() {
+        RkFixtures.repoLayout(myFixture, demos = listOf("kitchen-sink"))
+        caret(sinkWindowPhp, "'hovered' =>", 3)
+        myFixture.renameElementAtCaret("hover")
+        assertTrue(text(sinkWindowPhp).contains("'hover' => ['backgroundColor'"))
+        val rk = text(sinkWindow)
+        assertTrue(rk, rk.contains("@style(['hover' => \$section === \$hovered"))
+        // `$hovered` is a property of the same name, not the style: it stays.
+        assertTrue(rk, rk.contains("\$section === \$hovered,"))
+    }
+
+    fun testFindUsagesOfStyleKey() {
+        RkFixtures.repoLayout(myFixture, demos = listOf("kitchen-sink"))
+        caret(sinkWindowPhp, "'sidebar' =>", 3)
+        val target = com.intellij.codeInsight.TargetElementUtil.findTargetElement(
+            myFixture.editor, com.intellij.codeInsight.TargetElementUtil.getInstance().allAccepted,
+        )
+        assertNotNull("no target on a STYLES key", target)
+        val usages = myFixture.findUsages(target!!)
+        assertEquals(listOf("KitchenSinkWindow.rk"), usages.map { it.virtualFile!!.name })
+        val usage = usages.single()
+        assertEquals("sidebar", usage.element!!.text.substring(usage.rangeInElement!!.startOffset, usage.rangeInElement!!.endOffset))
+    }
+
+    /** A key in a shared `Theme::STYLES` reaches every template whose class spreads it in, and a dash is fine. */
+    fun testRenameSpreadStyleKey() {
+        val theme = php("App", "final class Theme\n{\n    public const STYLES = [\n        'top-bar' => ['height' => 40],\n    ];\n}")
+        val home = php("App", "final class HomeScreen extends \\RageKit\\Screen\n{\n" +
+            "    public const STYLES = [...Theme::STYLES, 'body' => ['gap' => 8]];\n\n" +
+            "    public static function template(): string\n    {\n        return 'templates/HomeScreen.rk';\n    }\n}")
+        RkFixtures.app(myFixture, files = mapOf(
+            "src/Theme.php" to theme,
+            "src/HomeScreen.php" to home,
+            "templates/HomeScreen.rk" to "<VStack style=\"body\">\n    <View style=\"top-bar\" />\n</VStack>\n",
+        ))
+        caret("app/src/Theme.php", "'top-bar'", 3)
+        myFixture.renameElementAtCaret("header-bar")
+        assertTrue(text("app/src/Theme.php").contains("'header-bar' => ['height'"))
+        assertTrue(text("app/templates/HomeScreen.rk"), text("app/templates/HomeScreen.rk").contains("style=\"header-bar\""))
+
+        val target = com.intellij.codeInsight.TargetElementUtil.findTargetElement(
+            myFixture.editor, com.intellij.codeInsight.TargetElementUtil.getInstance().allAccepted,
+        )!!
+        assertTrue(com.intellij.refactoring.rename.RenameUtil.isValidName(project, target, "side-bar"))
+        assertFalse(com.intellij.refactoring.rename.RenameUtil.isValidName(project, target, "side bar"))
+    }
+
+    /** A string in another array, or a STYLES value, is not a style key. */
+    fun testOnlyStyleKeysAreTargets() {
+        RkFixtures.repoLayout(myFixture, demos = listOf("kitchen-sink"))
+        caret(sinkWindowPhp, "'row', 'alignItems'", 2)
+        val target = com.intellij.codeInsight.TargetElementUtil.findTargetElement(
+            myFixture.editor, com.intellij.codeInsight.TargetElementUtil.getInstance().allAccepted,
+        )
+        assertFalse(target is com.intellij.pom.PomTargetPsiElement)
+    }
+
     fun testOtherAppNotSearched() {
         val home = php("App", "final class HomeScreen extends \\RageKit\\Screen\n{\n    public string \$title = '';\n}")
         for (dir in listOf("a", "b")) {

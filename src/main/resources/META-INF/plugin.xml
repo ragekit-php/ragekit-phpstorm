@@ -14,7 +14,7 @@
             <li>Navigation: Ctrl+click from a template reference to its PHP declaration, from a tag to its component
                 class, RageKit compiler or kit.yml entry, gutter icons between a class and its template, Ctrl+click on
                 the path in <code>template()</code>.</li>
-            <li>Find Usages and Rename of PHP properties and methods reach templates.</li>
+            <li>Find Usages and Rename of PHP properties, methods and <code>STYLES</code> keys reach templates.</li>
             <li>Editor checks with quick-fixes: unknown element, attribute, property, method or style, unclosed
                 directives, misplaced directives, missing template file. Checks stay quiet when unsure.</li>
         </ul>
@@ -53,6 +53,10 @@
                                 implementationClass="dev.ragekit.phpstorm.completion.RkCompletionContributor"/>
         <typedHandler implementation="dev.ragekit.phpstorm.completion.RkTypedHandler"/>
         <referencesSearch implementation="dev.ragekit.phpstorm.resolve.RkReferencesSearch"/>
+        <pom.declarationSearcher implementation="dev.ragekit.phpstorm.php.RkStyleKeyDeclarationSearcher"/>
+        <findUsagesHandlerFactory implementation="dev.ragekit.phpstorm.php.RkStyleKeyFindUsagesHandlerFactory" order="first"/>
+        <elementDescriptionProvider implementation="dev.ragekit.phpstorm.php.RkStyleKeyDescriptionProvider"/>
+        <renameInputValidator implementation="dev.ragekit.phpstorm.php.RkStyleKeyRenameInputValidator"/>
         <localInspection language="Rk" groupName="RageKit" shortName="RkElement" displayName="Unknown or misplaced element"
                          enabledByDefault="true" level="ERROR"
                          implementationClass="dev.ragekit.phpstorm.inspections.RkElementInspection"/>

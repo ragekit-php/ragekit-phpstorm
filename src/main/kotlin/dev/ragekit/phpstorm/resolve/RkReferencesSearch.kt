@@ -27,20 +27,22 @@ import dev.ragekit.phpstorm.lang.RkFileType
 import dev.ragekit.phpstorm.model.RkProject
 import dev.ragekit.phpstorm.model.RkProjects
 import dev.ragekit.phpstorm.php.RkPhp
+import dev.ragekit.phpstorm.php.RkStyleKeys
 
 /**
  * Finds template references to a PHP property, method, class constant or class (Find Usages and Rename). Only the
  * `.rk` files of the RageKit app(s) the target belongs to are searched (a `../shared` source belongs to every app
  * listing it), within the search's effective scope, and only files whose text mentions the name are parsed.
  *
- * Style keys (array-key string literals) aren't targets here: PhpStorm can't rename them.
+ * A `STYLES` key is searched through its [RkStyleKeyTarget] (the PSI form PhpStorm gives Find Usages and Rename).
  */
 class RkReferencesSearch : QueryExecutorBase<PsiReference, ReferencesSearch.SearchParameters>(true) {
 
     override fun processQuery(parameters: ReferencesSearch.SearchParameters, consumer: Processor<in PsiReference>) {
         val target = parameters.elementToSearch
         val words = words(target) ?: return
-        val ignoreCase = target !is Field // PHP method and class names are case-insensitive
+        // PHP method and class names are case-insensitive; property, constant and style names aren't.
+        val ignoreCase = target !is Field && RkStyleKeys.targetOf(target) == null
         for (vf in templatesFor(target, parameters.effectiveSearchScope)) {
             val file = PsiManager.getInstance(target.project).findFile(vf) ?: continue
             if (!processFile(file, target, words, ignoreCase, consumer)) return
@@ -89,6 +91,7 @@ class RkReferencesSearch : QueryExecutorBase<PsiReference, ReferencesSearch.Sear
 
         /** The names a template writes for [target], or null when templates can't refer to it. */
         private fun words(target: PsiElement): List<String>? {
+            RkStyleKeys.targetOf(target)?.let { return listOf(it.name) }
             val name = (target as? PhpNamedElement)?.name?.takeIf { it.isNotEmpty() } ?: return null
             return when (target) {
                 // A constant is also an asset image, written in its template form (AssetRegistry::templateName).
@@ -102,11 +105,13 @@ class RkReferencesSearch : QueryExecutorBase<PsiReference, ReferencesSearch.Sear
          * Every app listing [target]'s file among its sources: usually its own app, but a folder outside the apps
          * (`../shared`), or another app's folder, can be listed by several.
          */
-        private fun appsOf(target: PsiElement): List<RkProject> =
-            projectYmls(target.project).filter { it.isValid }
+        private fun appsOf(target: PsiElement): List<RkProject> {
+            val anchor = RkStyleKeys.targetOf(target)?.literal ?: target
+            return projectYmls(target.project).filter { it.isValid }
                 .mapNotNull { RkProjects.forFile(target.project, it) }
                 .distinctBy { it.root }
-                .filter { RkPhp.isInProject(target, it) }
+                .filter { RkPhp.isInProject(anchor, it) }
+        }
 
         /** Feeds [consumer] the references in [file] to [target] at each occurrence of one of [words]. */
         private fun processFile(
